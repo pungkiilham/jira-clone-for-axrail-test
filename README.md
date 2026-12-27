@@ -12,10 +12,11 @@ A lightweight ticketing prototype (To Do → In Progress → Done) built with **
 - **Comments** (the stakeholder's hard MUST) — author + timestamp, append-only, Ctrl+Enter to submit, empty comments rejected
 - **Search & filter** — by text, project, assignee, priority
 - **Project grouping** — every ticket belongs to a project; filter + colored chip on cards; new-ticket project select
-- **Manage panel (⚙)** — add **people with roles**, **projects** (auto key + color), and **custom progress states** (new columns) at runtime; statuses are data, not a fixed enum
-- **Persistence** — localStorage behind an abstracted store (SQLite swap = one file); corrupt-data guard; Reset button restores seed
+- **Manage panel (⚙) — full CRUD** — add & delete **people with roles**, **projects** (auto key + color), and **custom progress states** (columns); delete guards: removing a person unassigns their tickets, projects/states in use (or last remaining) are protected with a clear reason
+- **Attachments (proof files)** — attach files to a ticket (≤1 MB each, image thumbnails, download, delete); author + size + timestamp shown; cascade-deleted with the ticket
+- **Persistence** — localStorage behind an abstracted store (SQLite swap = one file); corrupt-data guard; quota-safe writes; Reset button restores seed
 - **Light/dark mode** — toggle in header, persisted, defaults to system preference, anti-flash script
-- **Automated tests** — Vitest unit suite on all store logic incl. entity management ("tester is a tool")
+- **Automated tests** — Vitest unit suite on all store logic incl. entity management & attachments ("tester is a tool")
 
 ## 🧱 Stack
 
