@@ -1,0 +1,68 @@
+"use client";
+
+// TicketCard — draggable ticket card on the Board (Dev A).
+// Click (not drag) opens the ticket; a real drag suppresses the trailing click.
+
+import { useEffect, useRef } from "react";
+import { useDraggable } from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+import type { Ticket, User } from "@/lib/types";
+import { PriorityBadge } from "@/components/PriorityBadge";
+import { UserChip } from "@/components/UserChip";
+
+export interface TicketCardProps {
+  ticket: Ticket;
+  assignee: User | null;
+  onOpen: (ticketId: string) => void;
+}
+
+export function TicketCard({ ticket, assignee, onOpen }: TicketCardProps) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: ticket.id,
+    data: { ticketId: ticket.id },
+  });
+
+  // Guard against the click event the browser fires right after a real drag:
+  // remember when a drag ended and swallow clicks that land immediately after.
+  const wasDragging = useRef(false);
+  const lastDragEndAt = useRef(0);
+  useEffect(() => {
+    if (isDragging) {
+      wasDragging.current = true;
+    } else if (wasDragging.current) {
+      wasDragging.current = false;
+      lastDragEndAt.current = Date.now();
+    }
+  }, [isDragging]);
+
+  const handleClick = () => {
+    if (Date.now() - lastDragEndAt.current < 250) return;
+    onOpen(ticket.id);
+  };
+
+  return (
+    <article
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      onClick={handleClick}
+      style={{ transform: CSS.Translate.toString(transform) }}
+      className={`rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md ${
+        isDragging
+          ? "opacity-60 shadow-md ring-2 ring-[#1F4E5F]/30"
+          : "cursor-grab active:cursor-grabbing"
+      }`}
+    >
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-wide text-gray-400">
+          {ticket.key}
+        </span>
+        <PriorityBadge priority={ticket.priority} />
+      </div>
+      <h3 className="mb-2 line-clamp-2 text-sm font-medium leading-snug text-gray-800">
+        {ticket.title}
+      </h3>
+      <UserChip user={assignee} size="sm" />
+    </article>
+  );
+}

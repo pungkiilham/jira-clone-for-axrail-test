@@ -1,0 +1,145 @@
+"use client";
+
+// NewTicketModal — create-a-ticket form (Dev B).
+// Status is always "todo" for new tickets (no status field shown).
+
+import { useState } from "react";
+import type { FormEvent } from "react";
+import type { AppDataApi } from "@/lib/useAppData";
+import type { Priority } from "@/lib/types";
+import { PRIORITY_LABELS } from "@/lib/types";
+import { Modal } from "@/components/Modal";
+
+export interface NewTicketModalProps {
+  api: AppDataApi;
+  onClose: () => void;
+}
+
+const PRIORITIES = Object.keys(PRIORITY_LABELS) as Priority[];
+
+const inputClass =
+  "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#1F4E5F] focus:outline-none focus:ring-1 focus:ring-[#1F4E5F]";
+const labelClass = "text-xs font-medium uppercase tracking-wide text-gray-500";
+const primaryBtnClass =
+  "rounded-lg bg-[#1F4E5F] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#19404E] disabled:cursor-not-allowed disabled:opacity-50";
+
+export function NewTicketModal({ api, onClose }: NewTicketModalProps) {
+  const data = api.data;
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<Priority>("medium");
+  const [assigneeId, setAssigneeId] = useState("");
+
+  const trimmedTitle = title.trim();
+  const canSubmit = data !== null && trimmedTitle.length > 0;
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!canSubmit) return;
+    api.createTicket({
+      title: trimmedTitle,
+      description: description.trim(),
+      status: "todo",
+      priority,
+      assigneeId: assigneeId || null,
+    });
+    onClose();
+  }
+
+  return (
+    <Modal title="New Ticket" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {data === null && (
+          <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-500">
+            Loading… the form will be ready in a moment.
+          </p>
+        )}
+
+        {/* Title (required) */}
+        <div>
+          <label htmlFor="new-ticket-title" className={labelClass}>
+            Title
+          </label>
+          <input
+            id="new-ticket-title"
+            className={`${inputClass} mt-1 font-medium`}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            disabled={data === null}
+            placeholder="e.g. Login page throws 500 on submit"
+            autoFocus
+          />
+          {trimmedTitle.length === 0 && (
+            <p className="mt-1 text-xs text-red-600">Title is required.</p>
+          )}
+        </div>
+
+        {/* Description */}
+        <div>
+          <label htmlFor="new-ticket-description" className={labelClass}>
+            Description
+          </label>
+          <textarea
+            id="new-ticket-description"
+            className={`${inputClass} mt-1 min-h-24 resize-y`}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={data === null}
+            placeholder="Add details, steps to reproduce, links…"
+          />
+        </div>
+
+        {/* Priority + Assignee */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="new-ticket-priority" className={labelClass}>
+              Priority
+            </label>
+            <select
+              id="new-ticket-priority"
+              className={`${inputClass} mt-1 bg-white`}
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as Priority)}
+              disabled={data === null}
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {PRIORITY_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="new-ticket-assignee" className={labelClass}>
+              Assignee
+            </label>
+            <select
+              id="new-ticket-assignee"
+              className={`${inputClass} mt-1 bg-white`}
+              value={assigneeId}
+              onChange={(e) => setAssigneeId(e.target.value)}
+              disabled={data === null}
+            >
+              <option value="">Unassigned</option>
+              {(data?.users ?? []).map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Status note — new tickets always start in To Do */}
+        <p className="text-[11px] text-gray-400">New tickets start in “To Do”.</p>
+
+        <div className="flex justify-end">
+          <button type="submit" className={primaryBtnClass} disabled={!canSubmit}>
+            Create ticket
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
