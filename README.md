@@ -6,14 +6,16 @@ A lightweight ticketing prototype (To Do → In Progress → Done) built with **
 
 ## ✨ Features
 
-- **Kanban board** — three status columns with drag & drop (dnd-kit), click-vs-drag guarded
-- **Ticket CRUD** — title, description, status, priority (Low/Med/High), assignee
-- **Assignment** — route tickets to seeded users; assignee chip on every card
+- **Kanban board** — data-driven status columns (seeded: Backlog → To Do → In Progress → Done → Paused → Blocker), drag & drop (dnd-kit), click-vs-drag guarded
+- **Ticket CRUD** — title, description, status, priority (Low/Med/High), assignee, project
+- **Assignment** — route tickets to users; assignee chip on every card (role on hover)
 - **Comments** (the stakeholder's hard MUST) — author + timestamp, append-only, Ctrl+Enter to submit, empty comments rejected
-- **Search & filter** — by text, assignee, priority
+- **Search & filter** — by text, project, assignee, priority
+- **Project grouping** — every ticket belongs to a project; filter + colored chip on cards; new-ticket project select
+- **Manage panel (⚙)** — add **people with roles**, **projects** (auto key + color), and **custom progress states** (new columns) at runtime; statuses are data, not a fixed enum
 - **Persistence** — localStorage behind an abstracted store (SQLite swap = one file); corrupt-data guard; Reset button restores seed
 - **Light/dark mode** — toggle in header, persisted, defaults to system preference, anti-flash script
-- **Automated tests** — Vitest unit suite on all store logic ("tester is a tool")
+- **Automated tests** — Vitest unit suite on all store logic incl. entity management ("tester is a tool")
 
 ## 🧱 Stack
 

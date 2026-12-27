@@ -25,7 +25,7 @@
 │                                                                                   │
 │  ┌── Board (Dev A) ──────────────┐   ┌── Modals (Dev B) ──────────────────────┐   │
 │  │ DndContext                    │   │ TicketModal  (detail/edit/assign/      │   │
-│  │  └ BoardColumn × 3 (droppable │   │            comments/delete)            │   │
+│  │  └ BoardColumn × N (droppable, │   │            comments/delete)            │   │
 │  │      └ TicketCard (draggable) │   │ NewTicketModal (create form)           │   │
 │  └───────────────────────────────┘   └────────────────────────────────────────┘   │
 │                     │ props: api (AppDataApi) + callbacks                          │
@@ -85,7 +85,7 @@ Same shape for every mutation: **UI event → api method → pure store fn → s
 
 | Level | Tool | Coverage | Status |
 |---|---|---|---|
-| Unit | Vitest | Store logic: CRUD, key sequencing, cascade delete, comment ordering, empty-comment rejection, immutability, user lookup | ✅ 8/8 green |
+| Unit | Vitest | Store logic: CRUD, key sequencing, cascade delete, comment ordering, empty-comment rejection, immutability, user lookup, **filtering (S2), project membership & defaults, entity management (users/projects/states)** | ✅ 27/27 green |
 | Static | `tsc --noEmit` strict | Type contracts across all components | ✅ exit 0 |
 | Build | `next build` | Compile + prerender + route generation | ✅ green |
 | Smoke | Dev server + HTTP check (QA agent) | App boots, header markers render, no hydration errors, port released after | ✅ passed |
@@ -97,7 +97,7 @@ Same shape for every mutation: **UI event → api method → pure store fn → s
 
 1. **Single-browser data.** localStorage is per-browser; two people don't share a board. Phase 2 = server DB + realtime (ERD migration table).
 2. **No auth.** "Acting as" picker simulates identity — enough to demo comments-with-author, not enough for production.
-3. **No within-column ordering** (COULD C2 out of scope) and **no E2E yet** (§6).
+3. **Single-project view is filter-based.** Projects group tickets (filter + card chip + create/edit select); full per-project boards/settings remain phase 2 (BRD D5). Within-column ordering (COULD C2) and E2E tests are also open items.
 4. **Fonts:** Geist via `next/font/google` needs network at build; offline builds fall back (QA noted sandbox warning only).
 5. **Corrupt-storage recovery:** `loadData` validates shape and falls back to seed (QA W1 minor #2 fix) — but there's no user-visible "data was reset" notice.
 
