@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   createTicketIn, updateTicketIn, deleteTicketIn, moveTicketToStatus,
-  addCommentIn, commentsForTicket, ticketsByStatus, userById, freshData,
+  addCommentIn, commentsForTicket, ticketsByStatus, userById, filterTickets, freshData,
 } from "./store";
+import type { TicketFilters } from "./types";
 
 const freshDataForTest = freshData;
 
@@ -84,5 +85,46 @@ describe("board & comments", () => {
     expect(userById(data, "u1")?.name).toBe("Pungki");
     expect(userById(data, null)).toBeNull();
     expect(userById(data, "nope")).toBeNull();
+  });
+});
+
+const NO_FILTERS: TicketFilters = { query: "", assigneeId: "all", priority: "all" };
+
+describe("filterTickets (S2)", () => {
+  it("returns everything with empty filters", () => {
+    const data = freshDataForTest();
+    expect(filterTickets(data.tickets, NO_FILTERS).length).toBe(data.tickets.length);
+  });
+
+  it("filters by priority", () => {
+    const data = freshDataForTest();
+    const high = filterTickets(data.tickets, { ...NO_FILTERS, priority: "high" });
+    expect(high.length).toBeGreaterThan(0);
+    expect(high.every((t) => t.priority === "high")).toBe(true);
+  });
+
+  it("filters by assignee and unassigned", () => {
+    const data = freshDataForTest();
+    const u1 = filterTickets(data.tickets, { ...NO_FILTERS, assigneeId: "u1" });
+    expect(u1.every((t) => t.assigneeId === "u1")).toBe(true);
+    const unassigned = filterTickets(data.tickets, { ...NO_FILTERS, assigneeId: "unassigned" });
+    expect(unassigned.every((t) => t.assigneeId === null)).toBe(true);
+  });
+
+  it("searches title, description and key case-insensitively", () => {
+    const data = freshDataForTest();
+    expect(filterTickets(data.tickets, { ...NO_FILTERS, query: "comments" }).length).toBeGreaterThan(0);
+    expect(filterTickets(data.tickets, { ...NO_FILTERS, query: "TICKET-4" }).length).toBe(1);
+    expect(filterTickets(data.tickets, { ...NO_FILTERS, query: "zzz-no-match" }).length).toBe(0);
+  });
+
+  it("combines filters (AND semantics)", () => {
+    const data = freshDataForTest();
+    const both = filterTickets(data.tickets, {
+      query: "ticket",
+      assigneeId: "unassigned",
+      priority: "low",
+    });
+    expect(both.every((t) => t.assigneeId === null && t.priority === "low")).toBe(true);
   });
 });

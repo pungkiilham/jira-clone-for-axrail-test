@@ -2,7 +2,7 @@
 // Data layer is abstracted behind this module: UI never touches localStorage directly,
 // so swapping to SQLite/API later is a one-file change (BRD decision D2).
 
-import type { Ticket, User, Comment, NewTicket, TicketUpdate, Status } from "./types";
+import type { Ticket, User, Comment, NewTicket, TicketUpdate, Status, TicketFilters } from "./types";
 import { SEED_USERS, SEED_TICKETS, SEED_COMMENTS } from "./seed";
 
 const STORAGE_KEY = "ticketbox_v1";
@@ -139,4 +139,30 @@ export function ticketsByStatus(data: AppData, status: Status): Ticket[] {
 export function userById(data: AppData, userId: string | null): User | null {
   if (!userId) return null;
   return data.users.find((u) => u.id === userId) ?? null;
+}
+
+// ---------- filtering (S2 — pure, unit-testable) ----------
+
+export function filterTickets(tickets: Ticket[], filters: TicketFilters): Ticket[] {
+  const q = filters.query.trim().toLowerCase();
+  return tickets.filter((t) => {
+    if (filters.priority !== "all" && t.priority !== filters.priority) return false;
+    if (filters.assigneeId === "unassigned" && t.assigneeId !== null) return false;
+    if (
+      filters.assigneeId !== "all" &&
+      filters.assigneeId !== "unassigned" &&
+      t.assigneeId !== filters.assigneeId
+    ) {
+      return false;
+    }
+    if (
+      q &&
+      !t.title.toLowerCase().includes(q) &&
+      !t.description.toLowerCase().includes(q) &&
+      !t.key.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  });
 }

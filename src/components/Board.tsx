@@ -4,6 +4,7 @@
 // droppables (id = Status), cards are draggables (data = { ticketId }).
 // Dropping a card over a different-status column calls api.moveTicket.
 
+import { useState } from "react";
 import {
   DndContext,
   PointerSensor,
@@ -11,10 +12,11 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { ticketsByStatus, userById } from "@/lib/store";
+import { filterTickets, ticketsByStatus, userById } from "@/lib/store";
 import { STATUS_ORDER, type Status } from "@/lib/types";
 import type { AppDataApi } from "@/lib/useAppData";
 import { BoardColumn, type TicketWithAssignee } from "@/components/BoardColumn";
+import { BoardToolbar, NO_FILTERS, type BoardFilters } from "@/components/BoardToolbar";
 
 export interface BoardProps {
   api: AppDataApi;
@@ -26,6 +28,9 @@ export function Board({ api, onOpenTicket }: BoardProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
+
+  // S2 — search & filter state (pure filtering lives in store.filterTickets)
+  const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -56,10 +61,12 @@ export function Board({ api, onOpenTicket }: BoardProps) {
 
   const data = api.data;
 
+  const filteredData = { ...data, tickets: filterTickets(data.tickets, filters) };
+
   const columns: Array<{ status: Status; items: TicketWithAssignee[] }> = STATUS_ORDER.map(
     (status) => ({
       status,
-      items: ticketsByStatus(data, status).map((ticket) => ({
+      items: ticketsByStatus(filteredData, status).map((ticket) => ({
         ticket,
         assignee: userById(data, ticket.assigneeId),
       })),
@@ -67,12 +74,21 @@ export function Board({ api, onOpenTicket }: BoardProps) {
   );
 
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <div className="flex flex-wrap items-start gap-4">
-        {columns.map(({ status, items }) => (
-          <BoardColumn key={status} status={status} items={items} onOpenTicket={onOpenTicket} />
-        ))}
-      </div>
-    </DndContext>
+    <>
+      <BoardToolbar
+        filters={filters}
+        onChange={setFilters}
+        users={data.users}
+        shown={filteredData.tickets.length}
+        total={data.tickets.length}
+      />
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <div className="flex flex-wrap items-start gap-4">
+          {columns.map(({ status, items }) => (
+            <BoardColumn key={status} status={status} items={items} onOpenTicket={onOpenTicket} />
+          ))}
+        </div>
+      </DndContext>
+    </>
   );
 }

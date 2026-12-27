@@ -37,6 +37,12 @@ export type TicketUpdate = Partial<
   Pick<Ticket, "title" | "description" | "status" | "priority" | "assigneeId">
 >;
 
+export type TicketFilters = {
+  query: string; // free text: matches title, description, key (case-insensitive)
+  assigneeId: string; // "all" | "unassigned" | <userId>
+  priority: string; // "all" | "low" | "medium" | "high"
+};
+
 export const STATUS_ORDER: Status[] = ["todo", "in_progress", "done"];
 
 export const STATUS_LABELS: Record<Status, string> = {
