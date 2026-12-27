@@ -12,8 +12,8 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { filterTickets, ticketsByStatus, userById } from "@/lib/store";
-import { STATUS_ORDER, type Status } from "@/lib/types";
+import { filterTickets, projectById, statesSorted, ticketsByStatus, userById } from "@/lib/store";
+import type { State } from "@/lib/types";
 import type { AppDataApi } from "@/lib/useAppData";
 import { BoardColumn, type TicketWithAssignee } from "@/components/BoardColumn";
 import { BoardToolbar, NO_FILTERS, type BoardFilters } from "@/components/BoardToolbar";
@@ -41,14 +41,14 @@ export function Board({ api, onOpenTicket }: BoardProps) {
     if (typeof activeData?.ticketId !== "string") return;
     const ticketId = activeData.ticketId;
 
-    // Only columns (id = Status) are droppables; validate defensively.
-    const targetStatus = STATUS_ORDER.find((s) => s === over.id);
-    if (!targetStatus) return;
+    // Only columns (id = State.id) are droppables; validate defensively.
+    const targetState = data.states.find((s) => s.id === over.id);
+    if (!targetState) return;
 
     const ticket = data.tickets.find((t) => t.id === ticketId);
-    if (!ticket || ticket.status === targetStatus) return;
+    if (!ticket || ticket.status === targetState.id) return;
 
-    api.moveTicket(ticketId, targetStatus);
+    api.moveTicket(ticketId, targetState.id);
   };
 
   if (!api.data) {
@@ -63,12 +63,13 @@ export function Board({ api, onOpenTicket }: BoardProps) {
 
   const filteredData = { ...data, tickets: filterTickets(data.tickets, filters) };
 
-  const columns: Array<{ status: Status; items: TicketWithAssignee[] }> = STATUS_ORDER.map(
-    (status) => ({
-      status,
-      items: ticketsByStatus(filteredData, status).map((ticket) => ({
+  const columns: Array<{ state: State; items: TicketWithAssignee[] }> = statesSorted(data).map(
+    (state) => ({
+      state,
+      items: ticketsByStatus(filteredData, state.id).map((ticket) => ({
         ticket,
         assignee: userById(data, ticket.assigneeId),
+        project: projectById(data, ticket.projectId),
       })),
     }),
   );
@@ -79,13 +80,14 @@ export function Board({ api, onOpenTicket }: BoardProps) {
         filters={filters}
         onChange={setFilters}
         users={data.users}
+        projects={data.projects}
         shown={filteredData.tickets.length}
         total={data.tickets.length}
       />
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="flex flex-wrap items-start gap-4">
-          {columns.map(({ status, items }) => (
-            <BoardColumn key={status} status={status} items={items} onOpenTicket={onOpenTicket} />
+          {columns.map(({ state, items }) => (
+            <BoardColumn key={state.id} state={state} items={items} onOpenTicket={onOpenTicket} />
           ))}
         </div>
       </DndContext>

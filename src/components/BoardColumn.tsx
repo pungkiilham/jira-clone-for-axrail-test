@@ -4,22 +4,23 @@
 // Droppable id is the Status string, so Board's onDragEnd can move a ticket by over.id.
 
 import { useDroppable } from "@dnd-kit/core";
-import { STATUS_LABELS, type Status, type Ticket, type User } from "@/lib/types";
+import { type Project, type State, type Ticket, type User } from "@/lib/types";
 import { TicketCard } from "@/components/TicketCard";
 
 export interface TicketWithAssignee {
   ticket: Ticket;
   assignee: User | null;
+  project: Project | null;
 }
 
 export interface BoardColumnProps {
-  status: Status;
+  state: State;
   items: TicketWithAssignee[];
   onOpenTicket: (ticketId: string) => void;
 }
 
-export function BoardColumn({ status, items, onOpenTicket }: BoardColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+export function BoardColumn({ state, items, onOpenTicket }: BoardColumnProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: state.id });
 
   return (
     <section
@@ -31,7 +32,7 @@ export function BoardColumn({ status, items, onOpenTicket }: BoardColumnProps) {
     >
       <header className="mb-3 flex items-center justify-between px-1">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-[#1F4E5F] dark:text-teal-300">
-          {STATUS_LABELS[status]}
+          {state.label}
         </h2>
         <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">
           {items.length}
@@ -44,11 +45,12 @@ export function BoardColumn({ status, items, onOpenTicket }: BoardColumnProps) {
             No tickets
           </div>
         ) : (
-          items.map(({ ticket, assignee }) => (
+          items.map(({ ticket, assignee, project }) => (
             <TicketCard
               key={ticket.id}
               ticket={ticket}
               assignee={assignee}
+              project={project}
               onOpen={onOpenTicket}
             />
           ))

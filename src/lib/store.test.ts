@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   createTicketIn, updateTicketIn, deleteTicketIn, moveTicketToStatus,
-  addCommentIn, commentsForTicket, ticketsByStatus, userById, filterTickets, freshData,
+  addCommentIn, commentsForTicket, ticketsByStatus, userById, filterTickets,
+  statesSorted, addUserIn, addProjectIn, addStateIn, freshData,
 } from "./store";
 import type { TicketFilters } from "./types";
 
@@ -88,7 +89,7 @@ describe("board & comments", () => {
   });
 });
 
-const NO_FILTERS: TicketFilters = { query: "", assigneeId: "all", priority: "all" };
+const NO_FILTERS: TicketFilters = { query: "", assigneeId: "all", priority: "all", projectId: "all" };
 
 describe("filterTickets (S2)", () => {
   it("returns everything with empty filters", () => {
@@ -124,7 +125,105 @@ describe("filterTickets (S2)", () => {
       query: "ticket",
       assigneeId: "unassigned",
       priority: "low",
+      projectId: "all",
     });
     expect(both.every((t) => t.assigneeId === null && t.priority === "low")).toBe(true);
+  });
+
+  it("filters by project", () => {
+    const data = freshDataForTest();
+    const p1 = filterTickets(data.tickets, { ...NO_FILTERS, projectId: "p1" });
+    expect(p1.length).toBeGreaterThan(0);
+    expect(p1.every((t) => t.projectId === "p1")).toBe(true);
+  });
+
+  it("combines project with priority (AND semantics)", () => {
+    const data = freshDataForTest();
+    const both = filterTickets(data.tickets, { ...NO_FILTERS, projectId: "p1", priority: "high" });
+    expect(both.every((t) => t.projectId === "p1" && t.priority === "high")).toBe(true);
+  });
+});
+
+describe("projects", () => {
+  it("seeds three projects", () => {
+    const data = freshDataForTest();
+    expect(data.projects.length).toBe(3);
+    expect(data.projects.map((p) => p.key)).toEqual(["WEB", "MOB", "INT"]);
+  });
+
+  it("every seeded ticket belongs to a known project", () => {
+    const data = freshDataForTest();
+    const ids = new Set(data.projects.map((p) => p.id));
+    expect(data.tickets.every((t) => ids.has(t.projectId))).toBe(true);
+  });
+
+  it("createTicketIn defaults projectId to the first project", () => {
+    const data = freshDataForTest();
+    const next = createTicketIn(data, { title: "No project given", description: "", status: "todo", priority: "low" });
+    const created = next.tickets[next.tickets.length - 1];
+    expect(created.projectId).toBe(data.projects[0].id);
+  });
+
+  it("createTicketIn honors an explicit projectId", () => {
+    const data = freshDataForTest();
+    const next = createTicketIn(data, { title: "Explicit", description: "", status: "todo", priority: "low", projectId: "p3" });
+    expect(next.tickets[next.tickets.length - 1].projectId).toBe("p3");
+  });
+});
+
+describe("manage entities (people · projects · states)", () => {
+  it("seeds six progress states in column order", () => {
+    const data = freshDataForTest();
+    expect(statesSorted(data).map((s) => s.label)).toEqual([
+      "Backlog", "To Do", "In Progress", "Done", "Paused", "Blocker",
+    ]);
+  });
+
+  it("createTicketIn defaults status to the first state", () => {
+    const data = freshDataForTest();
+    const next = createTicketIn(data, { title: "No status", description: "", priority: "low" });
+    expect(next.tickets[next.tickets.length - 1].status).toBe("backlog");
+  });
+
+  it("addUserIn appends with trimmed name + role, rejects empty", () => {
+    const data = freshDataForTest();
+    const next = addUserIn(data, "  Diana ", " Designer ");
+    const added = next.users[next.users.length - 1];
+    expect(added.name).toBe("Diana");
+    expect(added.role).toBe("Designer");
+    expect(addUserIn(next, "   ", "x").users.length).toBe(next.users.length);
+  });
+
+  it("addUserIn defaults empty role to Member", () => {
+    const data = freshDataForTest();
+    const next = addUserIn(data, "Solo", "  ");
+    expect(next.users[next.users.length - 1].role).toBe("Member");
+  });
+
+  it("addProjectIn derives unique uppercase keys from initials", () => {
+    const data = freshDataForTest();
+    const next = addProjectIn(data, "Mobile Checkout");
+    expect(next.projects[next.projects.length - 1].key).toBe("MC");
+    const clash = addProjectIn(next, "Mobile Crunch");
+    expect(clash.projects[clash.projects.length - 1].key).toBe("MC2");
+  });
+
+  it("addProjectIn rejects empty names", () => {
+    const data = freshDataForTest();
+    expect(addProjectIn(data, "  ").projects.length).toBe(data.projects.length);
+  });
+
+  it("addStateIn appends as last column with a slug id", () => {
+    const data = freshDataForTest();
+    const next = addStateIn(data, "In Review");
+    const added = next.states[next.states.length - 1];
+    expect(added.id).toBe("in-review");
+    expect(added.order).toBe(6); // seed max order is 5 (Blocker)
+    expect(statesSorted(next).map((s) => s.label).at(-1)).toBe("In Review");
+  });
+
+  it("addStateIn rejects empty labels", () => {
+    const data = freshDataForTest();
+    expect(addStateIn(data, " ").states.length).toBe(data.states.length);
   });
 });

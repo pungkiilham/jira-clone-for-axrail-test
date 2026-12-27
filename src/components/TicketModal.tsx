@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 import type { AppDataApi } from "@/lib/useAppData";
-import type { Priority, Status, User } from "@/lib/types";
-import { PRIORITY_LABELS, STATUS_LABELS, STATUS_ORDER } from "@/lib/types";
-import { commentsForTicket, userById } from "@/lib/store";
+import type { Priority, User } from "@/lib/types";
+import { PRIORITY_LABELS } from "@/lib/types";
+import { commentsForTicket, statesSorted, userById } from "@/lib/store";
 import { Modal } from "@/components/Modal";
 import { UserChip } from "@/components/UserChip";
 
@@ -114,23 +114,38 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
           />
         </div>
 
-        {/* Meta row: Status / Priority / Assignee — straight from the store */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Meta row: Project / Status / Priority / Assignee — straight from the store */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="ticket-project" className={labelClass}>
+              Project
+            </label>
+            <select
+              id="ticket-project"
+              className={`${inputClass} mt-1`}
+              value={ticket.projectId}
+              onChange={(e) => api.updateTicket(ticket.id, { projectId: e.target.value })}
+            >
+              {data.projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.key} · {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label htmlFor="ticket-status" className={labelClass}>
               Status
             </label>
             <select
               id="ticket-status"
-              className={`${inputClass} mt-1 bg-white`}
+              className={`${inputClass} mt-1`}
               value={ticket.status}
-              onChange={(e) =>
-                api.updateTicket(ticket.id, { status: e.target.value as Status })
-              }
+              onChange={(e) => api.updateTicket(ticket.id, { status: e.target.value })}
             >
-              {STATUS_ORDER.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
+              {statesSorted(data).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
                 </option>
               ))}
             </select>

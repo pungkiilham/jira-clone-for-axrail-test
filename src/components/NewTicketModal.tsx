@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import type { AppDataApi } from "@/lib/useAppData";
 import type { Priority } from "@/lib/types";
 import { PRIORITY_LABELS } from "@/lib/types";
+import { statesSorted } from "@/lib/store";
 import { Modal } from "@/components/Modal";
 
 export interface NewTicketModalProps {
@@ -30,19 +31,22 @@ export function NewTicketModal({ api, onClose }: NewTicketModalProps) {
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [assigneeId, setAssigneeId] = useState("");
+  const [projectId, setProjectId] = useState("");
 
   const trimmedTitle = title.trim();
   const canSubmit = data !== null && trimmedTitle.length > 0;
+  // Default to the first project until the user picks one
+  const effectiveProjectId = projectId || data?.projects[0]?.id || "";
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || !effectiveProjectId) return;
     api.createTicket({
       title: trimmedTitle,
       description: description.trim(),
-      status: "todo",
       priority,
       assigneeId: assigneeId || null,
+      projectId: effectiveProjectId,
     });
     onClose();
   }
@@ -90,8 +94,26 @@ export function NewTicketModal({ api, onClose }: NewTicketModalProps) {
           />
         </div>
 
-        {/* Priority + Assignee */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Project + Priority + Assignee */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label htmlFor="new-ticket-project" className={labelClass}>
+              Project
+            </label>
+            <select
+              id="new-ticket-project"
+              className={`${inputClass} mt-1`}
+              value={effectiveProjectId}
+              onChange={(e) => setProjectId(e.target.value)}
+              disabled={data === null}
+            >
+              {(data?.projects ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.key} · {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label htmlFor="new-ticket-priority" className={labelClass}>
               Priority
@@ -131,8 +153,10 @@ export function NewTicketModal({ api, onClose }: NewTicketModalProps) {
           </div>
         </div>
 
-        {/* Status note — new tickets always start in To Do */}
-        <p className="text-[11px] text-gray-400 dark:text-gray-500">New tickets start in “To Do”.</p>
+        {/* Status note — new tickets always start in the first column */}
+        <p className="text-[11px] text-gray-400 dark:text-gray-500">
+          New tickets start in “{data ? statesSorted(data)[0]?.label ?? "the first column" : "the first column"}”.
+        </p>
 
         <div className="flex justify-end">
           <button type="submit" className={primaryBtnClass} disabled={!canSubmit}>

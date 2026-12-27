@@ -7,15 +7,18 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AppData } from "./store";
 import * as store from "./store";
-import type { NewTicket, TicketUpdate, Status } from "./types";
+import type { NewTicket, TicketUpdate } from "./types";
 
 export interface AppDataApi {
   data: AppData | null; // null until hydrated on the client
   createTicket: (input: NewTicket) => void;
   updateTicket: (ticketId: string, patch: TicketUpdate) => void;
   deleteTicket: (ticketId: string) => void;
-  moveTicket: (ticketId: string, status: Status) => void;
+  moveTicket: (ticketId: string, status: string) => void;
   addComment: (ticketId: string, authorId: string, body: string) => void;
+  addUser: (name: string, role: string) => void;
+  addProject: (name: string) => void;
+  addState: (label: string) => void;
   reset: () => void;
 }
 
@@ -48,7 +51,7 @@ export function useAppData(): AppDataApi {
     [mutate],
   );
   const moveTicket = useCallback(
-    (ticketId: string, status: Status) => mutate((d) => store.moveTicketToStatus(d, ticketId, status)),
+    (ticketId: string, status: string) => mutate((d) => store.moveTicketToStatus(d, ticketId, status)),
     [mutate],
   );
   const addComment = useCallback(
@@ -56,7 +59,19 @@ export function useAppData(): AppDataApi {
       mutate((d) => store.addCommentIn(d, ticketId, authorId, body)),
     [mutate],
   );
+  const addUser = useCallback(
+    (name: string, role: string) => mutate((d) => store.addUserIn(d, name, role)),
+    [mutate],
+  );
+  const addProject = useCallback(
+    (name: string) => mutate((d) => store.addProjectIn(d, name)),
+    [mutate],
+  );
+  const addState = useCallback(
+    (label: string) => mutate((d) => store.addStateIn(d, label)),
+    [mutate],
+  );
   const reset = useCallback(() => setData(store.resetData()), []);
 
-  return { data, createTicket, updateTicket, deleteTicket, moveTicket, addComment, reset };
+  return { data, createTicket, updateTicket, deleteTicket, moveTicket, addComment, addUser, addProject, addState, reset };
 }

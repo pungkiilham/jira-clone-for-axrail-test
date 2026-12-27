@@ -6,6 +6,7 @@ import { useTheme } from "@/lib/useTheme";
 import { Board } from "@/components/Board";
 import { TicketModal } from "@/components/TicketModal";
 import { NewTicketModal } from "@/components/NewTicketModal";
+import { ManageModal } from "@/components/ManageModal";
 import { UserChip } from "@/components/UserChip";
 import type { User } from "@/lib/types";
 
@@ -14,12 +15,14 @@ export default function Home() {
   const { theme, toggleTheme } = useTheme();
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [showNewTicket, setShowNewTicket] = useState(false);
+  const [showManage, setShowManage] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>("u1");
 
   const currentUser: User =
     api.data?.users.find((u) => u.id === currentUserId) ?? api.data?.users[0] ?? {
       id: "u1",
       name: "Pungki",
+      role: "Project Manager",
       avatarColor: "#1F4E5F",
     };
 
@@ -87,6 +90,14 @@ export default function Home() {
             </button>
 
             <button
+              onClick={() => setShowManage(true)}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              title="Manage people, projects & progress states"
+            >
+              ⚙ Manage
+            </button>
+
+            <button
               onClick={() => {
                 if (window.confirm("Reset the board to seed data? All changes will be lost.")) {
                   api.reset();
@@ -122,6 +133,7 @@ export default function Home() {
         />
       )}
       {showNewTicket && <NewTicketModal api={api} onClose={() => setShowNewTicket(false)} />}
+      {showManage && <ManageModal api={api} onClose={() => setShowManage(false)} />}
     </div>
   );
 }

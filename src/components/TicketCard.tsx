@@ -6,17 +6,18 @@
 import { useEffect, useRef } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import type { Ticket, User } from "@/lib/types";
+import type { Project, Ticket, User } from "@/lib/types";
 import { PriorityBadge } from "@/components/PriorityBadge";
 import { UserChip } from "@/components/UserChip";
 
 export interface TicketCardProps {
   ticket: Ticket;
   assignee: User | null;
+  project: Project | null;
   onOpen: (ticketId: string) => void;
 }
 
-export function TicketCard({ ticket, assignee, onOpen }: TicketCardProps) {
+export function TicketCard({ ticket, assignee, project, onOpen }: TicketCardProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: ticket.id,
     data: { ticketId: ticket.id },
@@ -62,7 +63,21 @@ export function TicketCard({ ticket, assignee, onOpen }: TicketCardProps) {
       <h3 className="mb-2 line-clamp-2 text-sm font-medium leading-snug text-gray-800 dark:text-gray-100">
         {ticket.title}
       </h3>
-      <UserChip user={assignee} size="sm" />
+      <div className="flex items-center justify-between gap-2">
+        <UserChip user={assignee} size="sm" />
+        {project && (
+          <span
+            className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-gray-400 dark:text-gray-500"
+            title={project.name}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: project.color }}
+            />
+            {project.key}
+          </span>
+        )}
+      </div>
     </article>
   );
 }
