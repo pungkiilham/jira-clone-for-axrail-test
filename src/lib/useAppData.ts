@@ -27,13 +27,13 @@ export function useAppData(): AppDataApi {
   }, []);
 
   const mutate = useCallback((fn: (d: AppData) => AppData) => {
-    setData((prev) => {
-      if (!prev) return prev;
-      const next = fn(prev);
-      store.saveData(next);
-      return next;
-    });
+    setData((prev) => (prev ? fn(prev) : prev));
   }, []);
+
+  // Persist after every committed change — side effect stays out of the state updater (QA W1 minor #1)
+  useEffect(() => {
+    if (data) store.saveData(data);
+  }, [data]);
 
   const createTicket = useCallback(
     (input: NewTicket) => mutate((d) => store.createTicketIn(d, input)),

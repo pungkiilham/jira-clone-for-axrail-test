@@ -30,9 +30,23 @@ export function loadData(): AppData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return freshData();
-    const parsed = JSON.parse(raw) as AppData;
-    if (!Array.isArray(parsed.tickets) || !Array.isArray(parsed.users)) return freshData();
-    return parsed;
+    const parsed = JSON.parse(raw) as Partial<AppData>;
+    if (
+      !Array.isArray(parsed.tickets) ||
+      !Array.isArray(parsed.users) ||
+      !Array.isArray(parsed.comments)
+    ) {
+      return freshData(); // corrupt/partial data → safe fallback to seed (QA W1 minor #2)
+    }
+    return {
+      tickets: parsed.tickets,
+      users: parsed.users,
+      comments: parsed.comments,
+      nextTicketNum:
+        typeof parsed.nextTicketNum === "number" && Number.isFinite(parsed.nextTicketNum)
+          ? parsed.nextTicketNum
+          : parsed.tickets.length + 1,
+    };
   } catch {
     return freshData();
   }

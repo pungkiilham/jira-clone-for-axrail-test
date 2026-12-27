@@ -49,8 +49,11 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
 
   function saveTitle() {
     const trimmed = title.trim();
-    if (!trimmed) return; // never blank out a title
-    setTitle(trimmed); // normalize the field
+    if (!trimmed) {
+      setTitle(ticket!.title); // never blank out a title — revert to the saved one (QA W1 minor #3)
+      return;
+    }
+    setTitle(trimmed); // normalize whitespace
     if (trimmed !== ticket!.title) api.updateTicket(ticket!.id, { title: trimmed });
   }
 
