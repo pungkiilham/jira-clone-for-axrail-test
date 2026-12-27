@@ -3,8 +3,8 @@ import type { User } from "@/lib/types";
 export function UserChip({ user, size = "sm" }: { user: User | null; size?: "sm" | "md" }) {
   if (!user) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-gray-400">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-gray-300 text-[10px]">
+      <span className="inline-flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-gray-300 text-[10px] dark:border-gray-600">
           ?
         </span>
         Unassigned
@@ -26,7 +26,7 @@ export function UserChip({ user, size = "sm" }: { user: User | null; size?: "sm"
       >
         {initials}
       </span>
-      <span className="text-xs text-gray-600">{user.name}</span>
+      <span className="text-xs text-gray-600 dark:text-gray-300">{user.name}</span>
     </span>
   );
 }

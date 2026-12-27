@@ -47,19 +47,19 @@ export function TicketCard({ ticket, assignee, onOpen }: TicketCardProps) {
       {...attributes}
       onClick={handleClick}
       style={{ transform: CSS.Translate.toString(transform) }}
-      className={`rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md ${
+      className={`rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:shadow-gray-950/50 ${
         isDragging
-          ? "opacity-60 shadow-md ring-2 ring-[#1F4E5F]/30"
+          ? "opacity-60 shadow-md ring-2 ring-[#1F4E5F]/30 dark:ring-teal-400/40"
           : "cursor-grab active:cursor-grabbing"
       }`}
     >
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-wide text-gray-400">
+        <span className="font-mono text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
           {ticket.key}
         </span>
         <PriorityBadge priority={ticket.priority} />
       </div>
-      <h3 className="mb-2 line-clamp-2 text-sm font-medium leading-snug text-gray-800">
+      <h3 className="mb-2 line-clamp-2 text-sm font-medium leading-snug text-gray-800 dark:text-gray-100">
         {ticket.title}
       </h3>
       <UserChip user={assignee} size="sm" />

@@ -48,7 +48,7 @@ export function Board({ api, onOpenTicket }: BoardProps) {
 
   if (!api.data) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-gray-500">
+      <div className="flex h-64 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
         Loading board…
       </div>
     );

@@ -22,10 +22,10 @@ export interface TicketModalProps {
 const PRIORITIES = Object.keys(PRIORITY_LABELS) as Priority[];
 
 const inputClass =
-  "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#1F4E5F] focus:outline-none focus:ring-1 focus:ring-[#1F4E5F]";
-const labelClass = "text-xs font-medium uppercase tracking-wide text-gray-500";
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#1F4E5F] focus:outline-none focus:ring-1 focus:ring-[#1F4E5F] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-teal-400 dark:focus:ring-teal-400";
+const labelClass = "text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400";
 const primaryBtnClass =
-  "rounded-lg bg-[#1F4E5F] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#19404E] disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg bg-[#1F4E5F] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#19404E] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#2a6a80]";
 
 export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModalProps) {
   const data = api.data;
@@ -176,7 +176,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
           </div>
         </div>
 
-        <hr className="border-gray-100" />
+        <hr className="border-gray-100 dark:border-gray-800" />
 
         {/* Comments */}
         <div>
@@ -184,28 +184,31 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
             Comments{comments.length > 0 && ` (${comments.length})`}
           </h3>
           {comments.length === 0 ? (
-            <p className="mt-2 text-sm text-gray-400">No comments yet.</p>
+            <p className="mt-2 text-sm text-gray-400 dark:text-gray-500">No comments yet.</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {comments.map((c) => (
-                <li key={c.id} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                <li
+                  key={c.id}
+                  className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/60"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <UserChip user={userById(data, c.authorId)} />
                     <time
-                      className="shrink-0 text-[11px] text-gray-400"
+                      className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500"
                       dateTime={c.createdAt}
                     >
                       {new Date(c.createdAt).toLocaleString()}
                     </time>
                   </div>
-                  <p className="mt-1.5 whitespace-pre-wrap text-sm text-gray-700">{c.body}</p>
+                  <p className="mt-1.5 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-200">{c.body}</p>
                 </li>
               ))}
             </ul>
           )}
 
           {/* Composer */}
-          <div className="mt-3 rounded-lg border border-gray-200 p-2">
+          <div className="mt-3 rounded-lg border border-gray-200 p-2 dark:border-gray-700">
             <textarea
               aria-label="Write a comment"
               className={`${inputClass} min-h-16 resize-y border-0 px-1 py-1 focus:ring-0`}
@@ -234,18 +237,18 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
         </div>
 
         {/* Timestamps */}
-        <p className="text-[11px] text-gray-400">
+        <p className="text-[11px] text-gray-400 dark:text-gray-500">
           Created {new Date(ticket.createdAt).toLocaleString()} · Updated{" "}
           {new Date(ticket.updatedAt).toLocaleString()}
         </p>
 
-        <hr className="border-gray-100" />
+        <hr className="border-gray-100 dark:border-gray-800" />
 
         {/* Delete */}
         <button
           type="button"
           onClick={handleDelete}
-          className="w-full rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+          className="w-full rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/50"
         >
           Delete ticket
         </button>
