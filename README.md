@@ -58,8 +58,9 @@ One rule: **every mutation flows UI → api method → pure store function → s
 |---|---|
 | [docs/BRD.md](docs/BRD.md) | Business requirements — MoSCoW scope, WON'T list, agent wave plan, risks, decision log |
 | [docs/PLAN.md](docs/PLAN.md) | Execution plan — 4-agent team structure, waves, timeline, TODO checklist, demo script |
-| [docs/ERD.md](docs/ERD.md) | Data model — User / Ticket / Comment, relationship rules, phase-2 migration path |
+| [docs/ERD.md](docs/ERD.md) | Data model — User / Ticket / Comment / Project / State / Attachment, relationship rules, phase-2 migration path |
 | [docs/TRD.md](docs/TRD.md) | Technical design — contracts, data flow, dnd-kit design, testing strategy, runbook |
+| [docs/AI_PROCESS.md](docs/AI_PROCESS.md) | **The AI process deliverable** — 4-agent team, prompt log, human-vs-AI decision log, failure log, wave timeline, honest metrics |
 
 ## 🤖 Built with agentic AI
 
