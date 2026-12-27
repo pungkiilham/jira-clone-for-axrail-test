@@ -1,4 +1,4 @@
-import type { User, Ticket, Comment, Project, State } from "./types";
+import type { User, Ticket, Comment, Project, State, Attachment } from "./types";
 
 // Seed data so the demo is never an empty board (BRD §2)
 
@@ -88,5 +88,17 @@ export const SEED_COMMENTS: Comment[] = [
     id: "c2", ticketId: "t4", authorId: "u1",
     body: "Agreed. Append-only order, newest at the bottom. I'll own this one.",
     createdAt: "2026-12-26T15:05:00.000Z",
+  },
+];
+
+// One sample proof attachment (1×1 px PNG) so the feature is visible out of the box
+export const SEED_ATTACHMENTS: Attachment[] = [
+  {
+    id: "a1", ticketId: "t4", authorId: "u3",
+    fileName: "evidence-screenshot.png",
+    size: 68,
+    dataUrl:
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    createdAt: "2026-12-26T16:00:00.000Z",
   },
 ];

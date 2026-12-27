@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   createTicketIn, updateTicketIn, deleteTicketIn, moveTicketToStatus,
   addCommentIn, commentsForTicket, ticketsByStatus, userById, filterTickets,
-  statesSorted, addUserIn, addProjectIn, addStateIn, freshData,
+  statesSorted, addUserIn, addProjectIn, addStateIn,
+  removeUserIn, removeProjectIn, removeStateIn,
+  addAttachmentIn, removeAttachmentIn, attachmentsForTicket, freshData,
 } from "./store";
 import type { TicketFilters } from "./types";
 
@@ -225,5 +227,82 @@ describe("manage entities (people · projects · states)", () => {
   it("addStateIn rejects empty labels", () => {
     const data = freshDataForTest();
     expect(addStateIn(data, " ").states.length).toBe(data.states.length);
+  });
+});
+
+describe("deletes (Manage panel CRUD)", () => {
+  it("removeUserIn removes the user and unassigns their tickets", () => {
+    const data = freshDataForTest();
+    const owned = data.tickets.filter((t) => t.assigneeId === "u1").length;
+    expect(owned).toBeGreaterThan(0);
+    const next = removeUserIn(data, "u1");
+    expect(next.users.some((u) => u.id === "u1")).toBe(false);
+    expect(next.tickets.every((t) => t.assigneeId !== "u1")).toBe(true);
+  });
+
+  it("removeProjectIn guards in-use and last project, deletes empty ones", () => {
+    const data = freshDataForTest();
+    expect(removeProjectIn(data, "p1").projects.length).toBe(3); // has tickets → blocked
+    const withEmpty = addProjectIn(data, "Empty Project");
+    const emptyId = withEmpty.projects[withEmpty.projects.length - 1].id;
+    expect(removeProjectIn(withEmpty, emptyId).projects.length).toBe(3);
+    const single = { ...data, projects: [data.projects[0]] };
+    expect(removeProjectIn(single, "p1").projects.length).toBe(1); // last-project guard
+  });
+
+  it("removeStateIn guards in-use states and the last state, deletes unused ones", () => {
+    const data = freshDataForTest();
+    expect(removeStateIn(data, "todo").states.length).toBe(6); // has tickets → blocked
+    expect(removeStateIn(data, "paused").states.length).toBe(5); // unused seed state → removed
+    const single = { ...data, states: [data.states[0]] };
+    expect(removeStateIn(single, "backlog").states.length).toBe(1); // last-state guard
+  });
+});
+
+describe("attachments (evidence)", () => {
+  it("seeds one sample attachment on TICKET-4", () => {
+    const data = freshDataForTest();
+    expect(data.attachments.length).toBe(1);
+    const t4 = data.tickets.find((t) => t.key === "TICKET-4")!;
+    expect(attachmentsForTicket(data, t4.id).length).toBe(1);
+  });
+
+  it("addAttachmentIn appends and lists per ticket", () => {
+    const data = freshDataForTest();
+    const t3 = data.tickets.find((t) => t.key === "TICKET-3")!;
+    const next = addAttachmentIn(data, {
+      ticketId: t3.id,
+      authorId: "u2",
+      fileName: "proof.png",
+      size: 123,
+      dataUrl: "data:image/png;base64,AAA",
+    });
+    const list = attachmentsForTicket(next, t3.id);
+    expect(list.length).toBe(1);
+    expect(list[0].fileName).toBe("proof.png");
+  });
+
+  it("removeAttachmentIn deletes by id", () => {
+    const data = freshDataForTest();
+    expect(removeAttachmentIn(data, "a1").attachments.length).toBe(0);
+  });
+
+  it("deleteTicketIn cascades attachments", () => {
+    const data = freshDataForTest();
+    const t4 = data.tickets.find((t) => t.key === "TICKET-4")!;
+    const next = deleteTicketIn(data, t4.id);
+    expect(next.attachments.some((a) => a.ticketId === t4.id)).toBe(false);
+  });
+
+  it("addAttachmentIn falls back to 'file' for blank names", () => {
+    const data = freshDataForTest();
+    const next = addAttachmentIn(data, {
+      ticketId: data.tickets[0].id,
+      authorId: "u1",
+      fileName: "   ",
+      size: 1,
+      dataUrl: "data:text/plain,x",
+    });
+    expect(next.attachments[next.attachments.length - 1].fileName).toBe("file");
   });
 });

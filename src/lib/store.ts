@@ -2,10 +2,14 @@
 // Data layer is abstracted behind this module: UI never touches localStorage directly,
 // so swapping to SQLite/API later is a one-file change (BRD decision D2).
 
-import type { Ticket, User, Comment, Project, State, NewTicket, TicketUpdate, TicketFilters } from "./types";
-import { SEED_USERS, SEED_TICKETS, SEED_COMMENTS, SEED_PROJECTS, SEED_STATES } from "./seed";
+import type { Ticket, User, Comment, Project, State, Attachment, NewTicket, TicketUpdate, TicketFilters } from "./types";
+import { SEED_USERS, SEED_TICKETS, SEED_COMMENTS, SEED_PROJECTS, SEED_STATES, SEED_ATTACHMENTS } from "./seed";
 
-const STORAGE_KEY = "ticketbox_v3";
+const STORAGE_KEY = "ticketbox_v4";
+
+// Prototype files live in localStorage as base64 data URLs — cap each file so the
+// ~5MB storage quota isn't blown by a single upload.
+export const MAX_ATTACHMENT_BYTES = 1024 * 1024; // 1 MB
 
 export interface AppData {
   tickets: Ticket[];
@@ -13,6 +17,7 @@ export interface AppData {
   projects: Project[];
   states: State[];
   comments: Comment[];
+  attachments: Attachment[];
   nextTicketNum: number;
 }
 
@@ -25,6 +30,7 @@ export function freshData(): AppData {
     projects: SEED_PROJECTS.map((p) => ({ ...p })),
     states: SEED_STATES.map((s) => ({ ...s })),
     comments: SEED_COMMENTS.map((c) => ({ ...c })),
+    attachments: SEED_ATTACHMENTS.map((a) => ({ ...a })),
     nextTicketNum: SEED_TICKETS.length + 1,
   };
 }
@@ -40,7 +46,8 @@ export function loadData(): AppData {
       !Array.isArray(parsed.users) ||
       !Array.isArray(parsed.projects) ||
       !Array.isArray(parsed.states) ||
-      !Array.isArray(parsed.comments)
+      !Array.isArray(parsed.comments) ||
+      !Array.isArray(parsed.attachments)
     ) {
       return freshData(); // corrupt/partial data → safe fallback to seed (QA W1 minor #2)
     }
@@ -50,6 +57,7 @@ export function loadData(): AppData {
       projects: parsed.projects,
       states: parsed.states,
       comments: parsed.comments,
+      attachments: parsed.attachments,
       nextTicketNum:
         typeof parsed.nextTicketNum === "number" && Number.isFinite(parsed.nextTicketNum)
           ? parsed.nextTicketNum
@@ -62,7 +70,11 @@ export function loadData(): AppData {
 
 export function saveData(data: AppData): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Quota exceeded (e.g. heavy attachments) — prototype: keep state in memory, skip persist
+  }
 }
 
 export function resetData(): AppData {
@@ -108,6 +120,7 @@ export function deleteTicketIn(data: AppData, ticketId: string): AppData {
     ...data,
     tickets: data.tickets.filter((t) => t.id !== ticketId),
     comments: data.comments.filter((c) => c.ticketId !== ticketId),
+    attachments: data.attachments.filter((a) => a.ticketId !== ticketId),
   };
 }
 
@@ -137,6 +150,32 @@ export function commentsForTicket(data: AppData, ticketId: string): Comment[] {
   return data.comments
     .filter((c) => c.ticketId === ticketId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export function attachmentsForTicket(data: AppData, ticketId: string): Attachment[] {
+  return data.attachments
+    .filter((a) => a.ticketId === ticketId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export function addAttachmentIn(
+  data: AppData,
+  input: { ticketId: string; authorId: string; fileName: string; size: number; dataUrl: string },
+): AppData {
+  const attachment: Attachment = {
+    id: `a${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    ticketId: input.ticketId,
+    authorId: input.authorId,
+    fileName: input.fileName.trim() || "file",
+    size: input.size,
+    dataUrl: input.dataUrl,
+    createdAt: new Date().toISOString(),
+  };
+  return { ...data, attachments: [...data.attachments, attachment] };
+}
+
+export function removeAttachmentIn(data: AppData, attachmentId: string): AppData {
+  return { ...data, attachments: data.attachments.filter((a) => a.id !== attachmentId) };
 }
 
 export function ticketsByStatus(data: AppData, status: string): Ticket[] {
@@ -213,6 +252,36 @@ export function addStateIn(data: AppData, label: string): AppData {
   const maxOrder = data.states.reduce((m, s) => Math.max(m, s.order), -1);
   const state: State = { id: uniqueKey(base, taken), label: trimmed, order: maxOrder + 1 };
   return { ...data, states: [...data.states, state] };
+}
+
+// ---------- deletes (Manage panel) ----------
+// Rules (guard in store AND in the UI, with user-facing reasons):
+// - User: always removable; their tickets become Unassigned (cascade unassign).
+// - Project: blocked while it still has tickets, or when it's the last project.
+// - State: blocked while tickets are in it, or when it's the last state.
+
+export function removeUserIn(data: AppData, userId: string): AppData {
+  return {
+    ...data,
+    users: data.users.filter((u) => u.id !== userId),
+    tickets: data.tickets.map((t) =>
+      t.assigneeId === userId
+        ? { ...t, assigneeId: null, updatedAt: new Date().toISOString() }
+        : t,
+    ),
+  };
+}
+
+export function removeProjectIn(data: AppData, projectId: string): AppData {
+  if (data.projects.length <= 1) return data; // keep at least one project
+  if (data.tickets.some((t) => t.projectId === projectId)) return data; // in use
+  return { ...data, projects: data.projects.filter((p) => p.id !== projectId) };
+}
+
+export function removeStateIn(data: AppData, stateId: string): AppData {
+  if (data.states.length <= 1) return data; // board needs at least one column
+  if (data.tickets.some((t) => t.status === stateId)) return data; // in use
+  return { ...data, states: data.states.filter((s) => s.id !== stateId) };
 }
 
 // ---------- filtering (S2 — pure, unit-testable) ----------

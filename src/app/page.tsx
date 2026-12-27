@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppData } from "@/lib/useAppData";
 import { useTheme } from "@/lib/useTheme";
 import { Board } from "@/components/Board";
@@ -25,6 +25,17 @@ export default function Home() {
       role: "Project Manager",
       avatarColor: "#1F4E5F",
     };
+
+  // If the acting-as user was deleted via Manage, fall back to the first user
+  useEffect(() => {
+    if (
+      api.data &&
+      api.data.users.length > 0 &&
+      !api.data.users.some((u) => u.id === currentUserId)
+    ) {
+      setCurrentUserId(api.data.users[0].id);
+    }
+  }, [api.data, currentUserId]);
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-100 dark:bg-gray-950">

@@ -25,6 +25,18 @@ export interface Comment {
   createdAt: string; // ISO
 }
 
+// Proof files attached to a ticket (stored as base64 data URLs in the prototype;
+// size-capped in the UI — see MAX_ATTACHMENT_BYTES in store.ts).
+export interface Attachment {
+  id: string;
+  ticketId: string;
+  authorId: string;
+  fileName: string;
+  size: number; // bytes
+  dataUrl: string;
+  createdAt: string; // ISO
+}
+
 export interface Project {
   id: string;
   name: string;

@@ -19,6 +19,11 @@ export interface AppDataApi {
   addUser: (name: string, role: string) => void;
   addProject: (name: string) => void;
   addState: (label: string) => void;
+  removeUser: (userId: string) => void;
+  removeProject: (projectId: string) => void;
+  removeState: (stateId: string) => void;
+  addAttachment: (ticketId: string, authorId: string, fileName: string, size: number, dataUrl: string) => void;
+  removeAttachment: (attachmentId: string) => void;
   reset: () => void;
 }
 
@@ -71,7 +76,28 @@ export function useAppData(): AppDataApi {
     (label: string) => mutate((d) => store.addStateIn(d, label)),
     [mutate],
   );
+  const removeUser = useCallback(
+    (userId: string) => mutate((d) => store.removeUserIn(d, userId)),
+    [mutate],
+  );
+  const removeProject = useCallback(
+    (projectId: string) => mutate((d) => store.removeProjectIn(d, projectId)),
+    [mutate],
+  );
+  const removeState = useCallback(
+    (stateId: string) => mutate((d) => store.removeStateIn(d, stateId)),
+    [mutate],
+  );
+  const addAttachment = useCallback(
+    (ticketId: string, authorId: string, fileName: string, size: number, dataUrl: string) =>
+      mutate((d) => store.addAttachmentIn(d, { ticketId, authorId, fileName, size, dataUrl })),
+    [mutate],
+  );
+  const removeAttachment = useCallback(
+    (attachmentId: string) => mutate((d) => store.removeAttachmentIn(d, attachmentId)),
+    [mutate],
+  );
   const reset = useCallback(() => setData(store.resetData()), []);
 
-  return { data, createTicket, updateTicket, deleteTicket, moveTicket, addComment, addUser, addProject, addState, reset };
+  return { data, createTicket, updateTicket, deleteTicket, moveTicket, addComment, addUser, addProject, addState, removeUser, removeProject, removeState, addAttachment, removeAttachment, reset };
 }

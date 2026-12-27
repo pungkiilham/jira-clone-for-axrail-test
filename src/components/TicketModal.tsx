@@ -8,7 +8,7 @@ import { useState } from "react";
 import type { AppDataApi } from "@/lib/useAppData";
 import type { Priority, User } from "@/lib/types";
 import { PRIORITY_LABELS } from "@/lib/types";
-import { commentsForTicket, statesSorted, userById } from "@/lib/store";
+import { attachmentsForTicket, commentsForTicket, MAX_ATTACHMENT_BYTES, statesSorted, userById } from "@/lib/store";
 import { Modal } from "@/components/Modal";
 import { UserChip } from "@/components/UserChip";
 
@@ -27,6 +27,23 @@ const labelClass = "text-xs font-medium uppercase tracking-wide text-gray-500 da
 const primaryBtnClass =
   "rounded-lg bg-[#1F4E5F] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#19404E] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#2a6a80]";
 
+const MAX_MB = MAX_ATTACHMENT_BYTES / 1024 / 1024;
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModalProps) {
   const data = api.data;
   const ticket = data ? (data.tickets.find((t) => t.id === ticketId) ?? null) : null;
@@ -34,6 +51,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
   const [title, setTitle] = useState(ticket?.title ?? "");
   const [description, setDescription] = useState(ticket?.description ?? "");
   const [commentBody, setCommentBody] = useState("");
+  const [attachError, setAttachError] = useState<string | null>(null);
   const [syncedTicketId, setSyncedTicketId] = useState<string | null>(ticket?.id ?? null);
 
   // Re-sync local drafts when a different ticket is opened in this modal
@@ -43,6 +61,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
     setTitle(ticket.title);
     setDescription(ticket.description);
     setCommentBody("");
+    setAttachError(null);
   }
 
   if (!data || !ticket) return null;
@@ -69,6 +88,24 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
     setCommentBody("");
   }
 
+  async function handleFiles(files: File[]) {
+    for (const file of files) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        setAttachError(
+          `"${file.name}" is ${formatSize(file.size)} — over the ${MAX_MB} MB limit, skipped.`,
+        );
+        continue;
+      }
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        api.addAttachment(ticket!.id, currentUser.id, file.name, file.size, dataUrl);
+        setAttachError(null);
+      } catch {
+        setAttachError(`Could not read "${file.name}".`);
+      }
+    }
+  }
+
   function handleDelete() {
     if (window.confirm(`Delete ${ticket!.key}? This cannot be undone.`)) {
       api.deleteTicket(ticket!.id);
@@ -77,6 +114,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
   }
 
   const comments = commentsForTicket(data, ticket.id);
+  const attachments = attachmentsForTicket(data, ticket.id);
 
   return (
     <Modal title={ticket.key} onClose={onClose}>
@@ -249,6 +287,82 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Attachments (evidence) */}
+        <div>
+          <h3 className={labelClass}>
+            Attachments ({attachments.length}) — proof files
+          </h3>
+          {attachments.length === 0 ? (
+            <p className="mt-2 text-sm text-gray-400 dark:text-gray-500">No files attached yet.</p>
+          ) : (
+            <ul className="mt-2 space-y-1.5">
+              {attachments.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 dark:border-gray-800 dark:bg-gray-800/60"
+                >
+                  {a.dataUrl.startsWith("data:image") ? (
+                    <img
+                      src={a.dataUrl}
+                      alt=""
+                      className="h-8 w-8 shrink-0 rounded object-cover ring-1 ring-gray-200 dark:ring-gray-700"
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-gray-200 text-sm dark:bg-gray-700">
+                      📄
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-gray-700 dark:text-gray-200">
+                      {a.fileName}
+                    </span>
+                    <span className="block text-[11px] text-gray-400 dark:text-gray-500">
+                      {formatSize(a.size)} · {userById(data, a.authorId)?.name ?? "Unknown"} ·{" "}
+                      {new Date(a.createdAt).toLocaleString()}
+                    </span>
+                  </span>
+                  <a
+                    href={a.dataUrl}
+                    download={a.fileName}
+                    className="shrink-0 rounded p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                    title="Download"
+                    aria-label={`Download ${a.fileName}`}
+                  >
+                    ⬇
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => api.removeAttachment(a.id)}
+                    className="shrink-0 rounded p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                    title="Remove attachment"
+                    aria-label={`Remove ${a.fileName}`}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {attachError && (
+            <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-600 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
+              {attachError}
+            </p>
+          )}
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+            📎 Attach files (max {MAX_MB} MB each)
+            <input
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                if (files.length) void handleFiles(files);
+              }}
+            />
+          </label>
         </div>
 
         {/* Timestamps */}
