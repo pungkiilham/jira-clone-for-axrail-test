@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TicketBox — Jira-style Ticketing System
 
-## Getting Started
+A lightweight ticketing prototype (To Do → In Progress → Done) built with **agentic AI** as the Axrail IT Project Manager pre-employment test. Built in 3 days by a 4-agent team: 1 orchestrator/PM, 2 parallel dev agents, 1 QA agent.
 
-First, run the development server:
+> **Scope note:** this clones Jira's *core loop* — ticket → board → assign → comment. Everything beyond it is either deliberately simplified or logged as phase 2 in the [BRD](docs/BRD.md) (§3 WON'T list). The gaps are decisions, not oversights.
+
+## ✨ Features
+
+- **Kanban board** — three status columns with drag & drop (dnd-kit), click-vs-drag guarded
+- **Ticket CRUD** — title, description, status, priority (Low/Med/High), assignee
+- **Assignment** — route tickets to seeded users; assignee chip on every card
+- **Comments** (the stakeholder's hard MUST) — author + timestamp, append-only, Ctrl+Enter to submit, empty comments rejected
+- **Search & filter** — by text, assignee, priority
+- **Persistence** — localStorage behind an abstracted store (SQLite swap = one file); corrupt-data guard; Reset button restores seed
+- **Light/dark mode** — toggle in header, persisted, defaults to system preference, anti-flash script
+- **Automated tests** — Vitest unit suite on all store logic ("tester is a tool")
+
+## 🧱 Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router, TypeScript strict) + React 19 |
+| Styling | Tailwind CSS 4 (class-based dark variant) |
+| Drag & drop | dnd-kit |
+| Data | localStorage via `src/lib/store.ts` (pure functions, fully unit-tested) |
+| Tests | Vitest — `npm test` |
+
+## 🚀 Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # 8/8 unit tests
+npm run build      # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🏗️ Architecture (30-second version)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+page.tsx ── useAppData() ── single data contract (AppDataApi)
+   ├── Board ── BoardColumn ×3 ── TicketCard (draggable)
+   ├── TicketModal (detail · edit · assign · comments · delete)
+   └── NewTicketModal (create form)
+            │
+      store.ts (pure mutation functions)
+            │
+      localStorage["ticketbox_v1"]
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+One rule: **every mutation flows UI → api method → pure store function → state → persist → re-render.** No side channels. Full detail in the [TRD](docs/TRD.md).
 
-## Learn More
+## 📚 Documentation
 
-To learn more about Next.js, take a look at the following resources:
+| Doc | What |
+|---|---|
+| [docs/BRD.md](docs/BRD.md) | Business requirements — MoSCoW scope, WON'T list, agent wave plan, risks, decision log |
+| [docs/PLAN.md](docs/PLAN.md) | Execution plan — 4-agent team structure, waves, timeline, TODO checklist, demo script |
+| [docs/ERD.md](docs/ERD.md) | Data model — User / Ticket / Comment, relationship rules, phase-2 migration path |
+| [docs/TRD.md](docs/TRD.md) | Technical design — contracts, data flow, dnd-kit design, testing strategy, runbook |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🤖 Built with agentic AI
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Orchestrator/PM** (OpenCode · MiMo drafting + Qwen4 review): BRD, frozen contracts, integration, QA gates, commits
+- **Dev A agent**: board trio (Board / BoardColumn / TicketCard) + drag & drop
+- **Dev B agent**: TicketModal + NewTicketModal (comments MUST)
+- **QA agent**: verification gate — tests, typecheck, build, smoke test, BRD compliance review → `QA_REPORT_wave1.md`
 
-## Deploy on Vercel
+Waves, gates, and the failure/decision log are documented in [docs/PLAN.md](docs/PLAN.md).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+*Prototype · Dec 2026 · Pungki Ilham — data lives in your browser only.*
