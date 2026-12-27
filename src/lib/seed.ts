@@ -1,0 +1,75 @@
+import type { User, Ticket, Comment } from "./types";
+
+// Seed data so the demo is never an empty board (BRD §2)
+
+export const SEED_USERS: User[] = [
+  { id: "u1", name: "Pungki", avatarColor: "#1F4E5F" },
+  { id: "u2", name: "Sarah", avatarColor: "#B45309" },
+  { id: "u3", name: "Budi", avatarColor: "#15803D" },
+  { id: "u4", name: "Ayu", avatarColor: "#7C3AED" },
+  { id: "u5", name: "Ken", avatarColor: "#BE123C" },
+];
+
+export const SEED_TICKETS: Ticket[] = [
+  {
+    id: "t1", key: "TICKET-1", title: "Setup project board columns",
+    description: "Board should show To Do / In Progress / Done columns with ticket cards.",
+    status: "done", priority: "high", assigneeId: "u1",
+    createdAt: "2026-12-20T09:00:00.000Z", updatedAt: "2026-12-22T10:00:00.000Z",
+  },
+  {
+    id: "t2", key: "TICKET-2", title: "Ticket creation form",
+    description: "Form with title, description, priority. Status defaults to To Do.",
+    status: "done", priority: "high", assigneeId: "u2",
+    createdAt: "2026-12-20T09:05:00.000Z", updatedAt: "2026-12-22T11:00:00.000Z",
+  },
+  {
+    id: "t3", key: "TICKET-3", title: "Assign ticket to user",
+    description: "Every ticket can be routed to one seeded user; assignee shown on card.",
+    status: "in_progress", priority: "high", assigneeId: "u3",
+    createdAt: "2026-12-21T08:00:00.000Z", updatedAt: "2026-12-26T14:00:00.000Z",
+  },
+  {
+    id: "t4", key: "TICKET-4", title: "Comments on ticket detail",
+    description: "Any user can comment from the ticket itself. Author + timestamp, append in order.",
+    status: "in_progress", priority: "high", assigneeId: "u1",
+    createdAt: "2026-12-21T08:30:00.000Z", updatedAt: "2026-12-27T09:00:00.000Z",
+  },
+  {
+    id: "t5", key: "TICKET-5", title: "Drag & drop between columns",
+    description: "Moving a card updates its status. SHOULD item (S1) — cut first if schedule slips.",
+    status: "todo", priority: "medium", assigneeId: "u4",
+    createdAt: "2026-12-22T10:00:00.000Z", updatedAt: "2026-12-22T10:00:00.000Z",
+  },
+  {
+    id: "t6", key: "TICKET-6", title: "Search & filter tickets",
+    description: "Filter by status, assignee, priority, and free text. SHOULD item (S2).",
+    status: "todo", priority: "medium", assigneeId: null,
+    createdAt: "2026-12-22T10:05:00.000Z", updatedAt: "2026-12-22T10:05:00.000Z",
+  },
+  {
+    id: "t7", key: "TICKET-7", title: "Activity trail on ticket",
+    description: "Log created / assigned / status-changed / commented events. SHOULD item (S3).",
+    status: "todo", priority: "low", assigneeId: "u5",
+    createdAt: "2026-12-23T09:00:00.000Z", updatedAt: "2026-12-23T09:00:00.000Z",
+  },
+  {
+    id: "t8", key: "TICKET-8", title: "Board counters per column",
+    description: "Show ticket count per status column. COULD item (C1).",
+    status: "todo", priority: "low", assigneeId: null,
+    createdAt: "2026-12-23T09:30:00.000Z", updatedAt: "2026-12-23T09:30:00.000Z",
+  },
+];
+
+export const SEED_COMMENTS: Comment[] = [
+  {
+    id: "c1", ticketId: "t4", authorId: "u5",
+    body: "Comments must keep author + timestamp — that's the stakeholder's hard MUST.",
+    createdAt: "2026-12-26T15:00:00.000Z",
+  },
+  {
+    id: "c2", ticketId: "t4", authorId: "u1",
+    body: "Agreed. Append-only order, newest at the bottom. I'll own this one.",
+    createdAt: "2026-12-26T15:05:00.000Z",
+  },
+];
