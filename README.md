@@ -1,6 +1,6 @@
 # TicketBox — Jira-style Ticketing System
 
-A lightweight ticketing prototype (To Do → In Progress → Done) built with **agentic AI** as the Axrail IT Project Manager pre-employment test. Built in 3 days by a 4-agent team: 1 orchestrator/PM, 2 parallel dev agents, 1 QA agent.
+A lightweight ticketing prototype (Board → List views; data-driven status columns) built with **agentic AI** as the Axrail IT Project Manager pre-employment test. Built in **one focused working day** (Sun 27 Dec 2026, 12:14–13:05 WIB sprint) by a 4-agent AI team — 1 orchestrator/PM, 2 parallel dev agents, 1 QA agent — directed by one human product owner; hardened 29 Dec (E2E + CI, bug fixes, docs sync).
 
 > **Scope note:** this clones Jira's *core loop* — ticket → board → assign → comment. Everything beyond it is either deliberately simplified or logged as phase 2 in the [BRD](docs/BRD.md) (§3 WON'T list). The gaps are decisions, not oversights.
 
@@ -12,7 +12,7 @@ A lightweight ticketing prototype (To Do → In Progress → Done) built with **
 - **Comments** (the stakeholder's hard MUST) — author + timestamp, append-only, Ctrl+Enter to submit, empty comments rejected
 - **Search & filter** — by text, project, assignee, priority
 - **Project grouping** — every ticket belongs to a project; filter + colored chip on cards; new-ticket project select
-- **Manage panel (⚙) — full CRUD** — add & delete **people with roles**, **projects** (auto key + color), and **custom progress states** (columns); delete guards: removing a person unassigns their tickets, projects/states in use (or last remaining) are protected with a clear reason
+- **Manage panel (⚙) — add & delete** (edit/rename = phase 2): **people with roles**, **projects** (auto key + color), and **custom progress states** (columns); delete guards: removing a person unassigns their tickets, projects/states in use (or last remaining) are protected with a clear reason
 - **Attachments (proof files)** — attach files to a ticket (≤1 MB each, image thumbnails, download, delete); author + size + timestamp shown; cascade-deleted with the ticket
 - **Persistence** — localStorage behind an abstracted store (SQLite swap = one file); corrupt-data guard; quota-safe writes; Reset button restores seed
 - **Light/dark mode** — toggle in header, persisted, defaults to system preference, anti-flash script
@@ -33,7 +33,7 @@ A lightweight ticketing prototype (To Do → In Progress → Done) built with **
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 8/8 unit tests
+npm test           # 35/35 unit tests
 npm run build      # production build
 ```
 
