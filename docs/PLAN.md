@@ -94,14 +94,17 @@ Rule: **every mutation flows UI → api method → pure store function → state
 ### Remaining — priority order
 - [ ] **Public history decision** — consolidate pre-publication commits (pending owner decision)
 - [ ] **E2E (Playwright)** — create → assign → move → comment → reload persistence + **GitHub Actions CI** (lint → tsc → unit → build → e2e), verified green from clean checkout
-- [ ] **Lint/tsc clean-clone fixes** — `set-state-in-effect` ×3, `LayoutProps` on fresh clone
-- [ ] **Bug fixes** — comment author snapshot (MUST-level), persistence-failure warning, board single-row horizontal scroll
-- [ ] **Docs sync** — stale numbers (test counts, storage key, column count, project count), "full CRUD" wording → add & delete (edit/rename = phase 2), honest build-time figures
-- [ ] **List view** — per-project / per-assignee grouping, respects filters, opens ticket detail
-- [ ] **Evidence artifacts** — original agent briefs + QA report committed to `docs/evidence/`
+- [ ] **List view** — per-project / per-assignee grouping, respects filters, opens ticket detail (Calendar/Gantt deferred — need date fields; phase 2)
 - [ ] **Final regression** — clean-clone sequence + manual click-through (light & dark)
 - [ ] **Demo rehearsal** — 15-min run-through ×2 + backup recording
 - [ ] **Wed 30 Dec, 09:50 WIB** — live demo
+
+### Hardening batch 1 (29 Dec) ✅
+- [x] **Lint/tsc clean-clone fixes** — `set-state-in-effect` ×3 resolved (1 restructured to derived state, 2 documented exemptions for client-only hydration); `LayoutProps` → `ReactNode` so bare `tsc --noEmit` passes on a fresh clone
+- [x] **Bug fixes** — comment/attachment **author snapshot** (MUST-level: deleting a user no longer rewrites history; +1 test → 36/36), **persistence-failure banner** (SaveResult, no more silent quota failures), board **single-row horizontal scroll**, mobile header wrap
+- [x] **Docs sync** — stale numbers fixed everywhere (test counts, storage key v5, columns, projects), "full CRUD" → add & delete, honest build-time figures, BRD v1.1 change log, prompt log labelled reconstructed
+- [x] **Evidence artifacts** — QA report + verbatim agent briefs in `docs/evidence/` with provenance index
+- [x] **Public docs sanitized** — interview-prep notes moved to a private workspace (PLAN v4 neutral)
 
 **Buffer rule:** if time runs short, cut P2 items (mobile polish, Calendar/Gantt) first — never the MUSTs, gates, evidence, or rehearsal.
 

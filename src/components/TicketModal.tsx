@@ -84,7 +84,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
 
   function submitComment() {
     if (!commentBody.trim()) return;
-    api.addComment(ticket!.id, currentUser.id, commentBody);
+    api.addComment(ticket!.id, currentUser.id, currentUser.name, commentBody);
     setCommentBody("");
   }
 
@@ -98,7 +98,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
       }
       try {
         const dataUrl = await readFileAsDataUrl(file);
-        api.addAttachment(ticket!.id, currentUser.id, file.name, file.size, dataUrl);
+        api.addAttachment(ticket!.id, currentUser.id, currentUser.name, file.name, file.size, dataUrl);
         setAttachError(null);
       } catch {
         setAttachError(`Could not read "${file.name}".`);
@@ -246,7 +246,16 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
                   className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/60"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <UserChip user={userById(data, c.authorId)} />
+                    <UserChip
+                      user={
+                        userById(data, c.authorId) ?? {
+                          id: "removed",
+                          name: c.authorName, // snapshot — history keeps its author after deletion
+                          role: "",
+                          avatarColor: "#9CA3AF",
+                        }
+                      }
+                    />
                     <time
                       className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500"
                       dateTime={c.createdAt}
@@ -319,7 +328,7 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
                       {a.fileName}
                     </span>
                     <span className="block text-[11px] text-gray-400 dark:text-gray-500">
-                      {formatSize(a.size)} · {userById(data, a.authorId)?.name ?? "Unknown"} ·{" "}
+                      {formatSize(a.size)} · {a.authorName} ·{" "}
                       {new Date(a.createdAt).toLocaleString()}
                     </span>
                   </span>

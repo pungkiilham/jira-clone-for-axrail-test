@@ -80,12 +80,12 @@ export const SEED_TICKETS: Ticket[] = [
 
 export const SEED_COMMENTS: Comment[] = [
   {
-    id: "c1", ticketId: "t4", authorId: "u5",
+    id: "c1", ticketId: "t4", authorId: "u5", authorName: "Ken",
     body: "Comments must keep author + timestamp — that's the stakeholder's hard MUST.",
     createdAt: "2026-12-26T15:00:00.000Z",
   },
   {
-    id: "c2", ticketId: "t4", authorId: "u1",
+    id: "c2", ticketId: "t4", authorId: "u1", authorName: "Pungki",
     body: "Agreed. Append-only order, newest at the bottom. I'll own this one.",
     createdAt: "2026-12-26T15:05:00.000Z",
   },
@@ -94,7 +94,7 @@ export const SEED_COMMENTS: Comment[] = [
 // One sample proof attachment (1×1 px PNG) so the feature is visible out of the box
 export const SEED_ATTACHMENTS: Attachment[] = [
   {
-    id: "a1", ticketId: "t4", authorId: "u3",
+    id: "a1", ticketId: "t4", authorId: "u3", authorName: "Budi",
     fileName: "evidence-screenshot.png",
     size: 68,
     dataUrl:

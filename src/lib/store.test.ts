@@ -68,19 +68,30 @@ describe("board & comments", () => {
   it("appends comments in order with author", () => {
     const data = freshDataForTest();
     const t3 = data.tickets.find((t) => t.key === "TICKET-3")!;
-    let next = addCommentIn(data, t3.id, "u2", "first");
-    next = addCommentIn(next, t3.id, "u3", "second");
+    let next = addCommentIn(data, t3.id, "u2", "Sarah", "first");
+    next = addCommentIn(next, t3.id, "u3", "Budi", "second");
     const comments = commentsForTicket(next, t3.id);
     expect(comments.map((c) => c.body)).toEqual(["first", "second"]);
     expect(comments[0].authorId).toBe("u2");
+    expect(comments[0].authorName).toBe("Sarah");
   });
 
   it("ignores empty comments", () => {
     const data = freshDataForTest();
     const t3 = data.tickets.find((t) => t.key === "TICKET-3")!;
     const before = data.comments.length;
-    const next = addCommentIn(data, t3.id, "u1", "   ");
+    const next = addCommentIn(data, t3.id, "u1", "Pungki", "   ");
     expect(next.comments.length).toBe(before);
+  });
+
+  it("keeps the author snapshot after the user is deleted (referential-integrity bug fix)", () => {
+    const data = freshDataForTest();
+    const t3 = data.tickets.find((t) => t.key === "TICKET-3")!;
+    let next = addCommentIn(data, t3.id, "u2", "Sarah", "evidence attached");
+    next = removeUserIn(next, "u2");
+    const comments = commentsForTicket(next, t3.id);
+    expect(userById(next, "u2")).toBeNull(); // user gone…
+    expect(comments[comments.length - 1].authorName).toBe("Sarah"); // …history keeps its author
   });
 
   it("resolves users", () => {
@@ -273,6 +284,7 @@ describe("attachments (evidence)", () => {
     const next = addAttachmentIn(data, {
       ticketId: t3.id,
       authorId: "u2",
+      authorName: "Sarah",
       fileName: "proof.png",
       size: 123,
       dataUrl: "data:image/png;base64,AAA",
@@ -280,6 +292,7 @@ describe("attachments (evidence)", () => {
     const list = attachmentsForTicket(next, t3.id);
     expect(list.length).toBe(1);
     expect(list[0].fileName).toBe("proof.png");
+    expect(list[0].authorName).toBe("Sarah");
   });
 
   it("removeAttachmentIn deletes by id", () => {
@@ -299,6 +312,7 @@ describe("attachments (evidence)", () => {
     const next = addAttachmentIn(data, {
       ticketId: data.tickets[0].id,
       authorId: "u1",
+      authorName: "Pungki",
       fileName: "   ",
       size: 1,
       dataUrl: "data:text/plain,x",

@@ -34,6 +34,9 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
+    // Theme is read from localStorage/matchMedia after mount — impossible during SSR
+    // (the inline script in layout.tsx already paints the correct mode pre-first-paint).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(storedTheme() ?? systemTheme());
   }, []);
 

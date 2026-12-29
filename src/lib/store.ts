@@ -5,11 +5,16 @@
 import type { Ticket, User, Comment, Project, State, Attachment, NewTicket, TicketUpdate, TicketFilters } from "./types";
 import { SEED_USERS, SEED_TICKETS, SEED_COMMENTS, SEED_PROJECTS, SEED_STATES, SEED_ATTACHMENTS } from "./seed";
 
-const STORAGE_KEY = "ticketbox_v4";
+const STORAGE_KEY = "ticketbox_v5";
 
 // Prototype files live in localStorage as base64 data URLs — cap each file so the
 // ~5MB storage quota isn't blown by a single upload.
 export const MAX_ATTACHMENT_BYTES = 1024 * 1024; // 1 MB
+
+// Explicit persistence result — the UI must never assume a save succeeded (GPT review 4.1).
+export type SaveResult =
+  | { ok: true }
+  | { ok: false; reason: "quota" | "unavailable"; message: string };
 
 export interface AppData {
   tickets: Ticket[];
@@ -68,12 +73,18 @@ export function loadData(): AppData {
   }
 }
 
-export function saveData(data: AppData): void {
-  if (typeof window === "undefined") return;
+export function saveData(data: AppData): SaveResult {
+  if (typeof window === "undefined") return { ok: true };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return { ok: true };
   } catch {
-    // Quota exceeded (e.g. heavy attachments) — prototype: keep state in memory, skip persist
+    return {
+      ok: false,
+      reason: "quota",
+      message:
+        "Browser storage is full — recent changes are NOT saved. Remove an attachment (or press Reset), then retry.",
+    };
   }
 }
 
@@ -132,6 +143,7 @@ export function addCommentIn(
   data: AppData,
   ticketId: string,
   authorId: string,
+  authorName: string,
   body: string,
 ): AppData {
   const trimmed = body.trim();
@@ -140,6 +152,7 @@ export function addCommentIn(
     id: `c${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     ticketId,
     authorId,
+    authorName, // snapshot — survives user deletion (MUST: author + timestamp)
     body: trimmed,
     createdAt: new Date().toISOString(),
   };
@@ -160,12 +173,13 @@ export function attachmentsForTicket(data: AppData, ticketId: string): Attachmen
 
 export function addAttachmentIn(
   data: AppData,
-  input: { ticketId: string; authorId: string; fileName: string; size: number; dataUrl: string },
+  input: { ticketId: string; authorId: string; authorName: string; fileName: string; size: number; dataUrl: string },
 ): AppData {
   const attachment: Attachment = {
     id: `a${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     ticketId: input.ticketId,
     authorId: input.authorId,
+    authorName: input.authorName,
     fileName: input.fileName.trim() || "file",
     size: input.size,
     dataUrl: input.dataUrl,

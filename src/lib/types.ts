@@ -20,7 +20,8 @@ export interface State {
 export interface Comment {
   id: string;
   ticketId: string;
-  authorId: string;
+  authorId: string; // may dangle after user removal — display uses the authorName snapshot
+  authorName: string; // snapshot at write time — history keeps its author identity
   body: string;
   createdAt: string; // ISO
 }
@@ -30,7 +31,8 @@ export interface Comment {
 export interface Attachment {
   id: string;
   ticketId: string;
-  authorId: string;
+  authorId: string; // may dangle after user removal — display uses the authorName snapshot
+  authorName: string; // snapshot at write time
   fileName: string;
   size: number; // bytes
   dataUrl: string;

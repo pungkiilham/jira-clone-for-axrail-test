@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppData } from "@/lib/useAppData";
 import { useTheme } from "@/lib/useTheme";
 import { Board } from "@/components/Board";
@@ -10,32 +10,26 @@ import { ManageModal } from "@/components/ManageModal";
 import { UserChip } from "@/components/UserChip";
 import type { User } from "@/lib/types";
 
+const FALLBACK_USER: User = {
+  id: "u1",
+  name: "Pungki",
+  role: "Project Manager",
+  avatarColor: "#1F4E5F",
+};
+
 export default function Home() {
   const api = useAppData();
   const { theme, toggleTheme } = useTheme();
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [showNewTicket, setShowNewTicket] = useState(false);
   const [showManage, setShowManage] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string>("u1");
+  const [actingUserId, setActingUserId] = useState<string | null>(null);
 
+  // Derived, not an effect: if the acting user was deleted via Manage, the find()
+  // misses and we fall back to the first user automatically — no state sync needed.
+  const users = api.data?.users ?? [];
   const currentUser: User =
-    api.data?.users.find((u) => u.id === currentUserId) ?? api.data?.users[0] ?? {
-      id: "u1",
-      name: "Pungki",
-      role: "Project Manager",
-      avatarColor: "#1F4E5F",
-    };
-
-  // If the acting-as user was deleted via Manage, fall back to the first user
-  useEffect(() => {
-    if (
-      api.data &&
-      api.data.users.length > 0 &&
-      !api.data.users.some((u) => u.id === currentUserId)
-    ) {
-      setCurrentUserId(api.data.users[0].id);
-    }
-  }, [api.data, currentUserId]);
+    users.find((u) => u.id === actingUserId) ?? users[0] ?? FALLBACK_USER;
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-100 dark:bg-gray-950">
@@ -54,13 +48,13 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {/* Acting-as user picker (comment author) */}
             <label className="hidden items-center gap-2 text-xs text-gray-500 dark:text-gray-400 sm:flex">
               Acting as
               <select
-                value={currentUserId}
-                onChange={(e) => setCurrentUserId(e.target.value)}
+                value={currentUser.id}
+                onChange={(e) => setActingUserId(e.target.value)}
                 className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-medium text-gray-700 focus:border-[#1F4E5F] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
                 aria-label="Acting as user"
               >
@@ -123,6 +117,16 @@ export default function Home() {
           </div>
         </div>
       </header>
+
+      {/* Persistence failure banner — a save that didn't save must never be silent */}
+      {api.persistError && (
+        <div
+          role="alert"
+          className="border-b border-red-200 bg-red-50 px-4 py-2 text-center text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
+        >
+          ⚠ {api.persistError}
+        </div>
+      )}
 
       {/* Board */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5">

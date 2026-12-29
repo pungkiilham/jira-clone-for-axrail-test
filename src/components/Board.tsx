@@ -85,7 +85,8 @@ export function Board({ api, onOpenTicket }: BoardProps) {
         total={data.tickets.length}
       />
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        <div className="flex flex-wrap items-start gap-4">
+        {/* Single row, horizontal scroll — columns never wrap (opus review #6) */}
+        <div className="flex items-start gap-4 overflow-x-auto pb-2">
           {columns.map(({ state, items }) => (
             <BoardColumn key={state.id} state={state} items={items} onOpenTicket={onOpenTicket} />
           ))}

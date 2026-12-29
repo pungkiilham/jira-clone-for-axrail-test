@@ -11,26 +11,32 @@ import type { NewTicket, TicketUpdate } from "./types";
 
 export interface AppDataApi {
   data: AppData | null; // null until hydrated on the client
+  persistError: string | null; // set when a localStorage save fails (quota) — the UI must surface it
   createTicket: (input: NewTicket) => void;
   updateTicket: (ticketId: string, patch: TicketUpdate) => void;
   deleteTicket: (ticketId: string) => void;
   moveTicket: (ticketId: string, status: string) => void;
-  addComment: (ticketId: string, authorId: string, body: string) => void;
+  addComment: (ticketId: string, authorId: string, authorName: string, body: string) => void;
   addUser: (name: string, role: string) => void;
   addProject: (name: string) => void;
   addState: (label: string) => void;
   removeUser: (userId: string) => void;
   removeProject: (projectId: string) => void;
   removeState: (stateId: string) => void;
-  addAttachment: (ticketId: string, authorId: string, fileName: string, size: number, dataUrl: string) => void;
+  addAttachment: (ticketId: string, authorId: string, authorName: string, fileName: string, size: number, dataUrl: string) => void;
   removeAttachment: (attachmentId: string) => void;
   reset: () => void;
 }
 
 export function useAppData(): AppDataApi {
   const [data, setData] = useState<AppData | null>(null);
+  const [persistError, setPersistError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Client-only hydration: window/localStorage don't exist during SSR; the server
+    // renders the Loading state and the client fills in after mount (standard Next.js
+    // pattern — no alternative without an external-store subscription).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setData(store.loadData());
   }, []);
 
@@ -38,9 +44,15 @@ export function useAppData(): AppDataApi {
     setData((prev) => (prev ? fn(prev) : prev));
   }, []);
 
-  // Persist after every committed change — side effect stays out of the state updater (QA W1 minor #1)
+  // Persist after every committed change and surface failures (GPT review 4.1:
+  // silent save failures are dangerous — the UI shows a banner via persistError).
+  // Persistence is inherently effect-driven (state → storage); this runs once per
+  // data change, never in a render loop.
   useEffect(() => {
-    if (data) store.saveData(data);
+    if (!data) return;
+    const res = store.saveData(data);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPersistError(res.ok ? null : res.message);
   }, [data]);
 
   const createTicket = useCallback(
@@ -60,8 +72,8 @@ export function useAppData(): AppDataApi {
     [mutate],
   );
   const addComment = useCallback(
-    (ticketId: string, authorId: string, body: string) =>
-      mutate((d) => store.addCommentIn(d, ticketId, authorId, body)),
+    (ticketId: string, authorId: string, authorName: string, body: string) =>
+      mutate((d) => store.addCommentIn(d, ticketId, authorId, authorName, body)),
     [mutate],
   );
   const addUser = useCallback(
@@ -89,8 +101,8 @@ export function useAppData(): AppDataApi {
     [mutate],
   );
   const addAttachment = useCallback(
-    (ticketId: string, authorId: string, fileName: string, size: number, dataUrl: string) =>
-      mutate((d) => store.addAttachmentIn(d, { ticketId, authorId, fileName, size, dataUrl })),
+    (ticketId: string, authorId: string, authorName: string, fileName: string, size: number, dataUrl: string) =>
+      mutate((d) => store.addAttachmentIn(d, { ticketId, authorId, authorName, fileName, size, dataUrl })),
     [mutate],
   );
   const removeAttachment = useCallback(
@@ -99,5 +111,5 @@ export function useAppData(): AppDataApi {
   );
   const reset = useCallback(() => setData(store.resetData()), []);
 
-  return { data, createTicket, updateTicket, deleteTicket, moveTicket, addComment, addUser, addProject, addState, removeUser, removeProject, removeState, addAttachment, removeAttachment, reset };
+  return { data, persistError, createTicket, updateTicket, deleteTicket, moveTicket, addComment, addUser, addProject, addState, removeUser, removeProject, removeState, addAttachment, removeAttachment, reset };
 }
