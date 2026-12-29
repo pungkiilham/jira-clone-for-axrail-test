@@ -93,11 +93,15 @@ Rule: **every mutation flows UI → api method → pure store function → state
 
 ### Remaining — priority order
 - [ ] **Public history decision** — consolidate pre-publication commits (pending owner decision)
-- [ ] **E2E (Playwright)** — create → assign → move → comment → reload persistence + **GitHub Actions CI** (lint → tsc → unit → build → e2e), verified green from clean checkout
-- [ ] **List view** — per-project / per-assignee grouping, respects filters, opens ticket detail (Calendar/Gantt deferred — need date fields; phase 2)
-- [ ] **Final regression** — clean-clone sequence + manual click-through (light & dark)
+- [ ] **Final regression** — clean-clone sequence (npm ci → lint → tsc → test → build → e2e) + manual click-through (light & dark)
 - [ ] **Demo rehearsal** — 15-min run-through ×2 + backup recording
 - [ ] **Wed 30 Dec, 09:50 WIB** — live demo
+
+### Hardening batch 2 (29 Dec) ✅
+- [x] **E2E (Playwright)** — `e2e/core-workflow.spec.ts`: create → assign → move → comment → reload persistence; **green locally (1 passed)**
+- [x] **GitHub Actions CI** — `.github/workflows/ci.yml`: lint → typecheck → unit → build → E2E on every push (runs automatically on the push that lands this commit — check the Actions tab for the green check)
+- [x] **List view** — Board ⇄ List toggle; flat or grouped by **project / person**; shares the board filters; rows open ticket detail
+- [x] Docs synced: TRD (contracts, 36/36, E2E row, runbook), AI_PROCESS (§8 E2E landed), README (badge, features, run-it), BRD changelog
 
 ### Hardening batch 1 (29 Dec) ✅
 - [x] **Lint/tsc clean-clone fixes** — `set-state-in-effect` ×3 resolved (1 restructured to derived state, 2 documented exemptions for client-only hydration); `LayoutProps` → `ReactNode` so bare `tsc --noEmit` passes on a fresh clone
