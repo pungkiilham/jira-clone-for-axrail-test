@@ -13,16 +13,11 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { filterTickets, projectById, statesSorted, ticketsByStatus, userById } from "@/lib/store";
-import type { State } from "@/lib/types";
+import type { GroupBy, State } from "@/lib/types";
 import type { AppDataApi } from "@/lib/useAppData";
 import { BoardColumn, type TicketWithAssignee } from "@/components/BoardColumn";
 import { BoardToolbar, NO_FILTERS, type BoardFilters } from "@/components/BoardToolbar";
 import { ListView } from "@/components/ListView";
-
-const TOGGLE_ACTIVE =
-  "rounded-lg bg-[#1F4E5F] px-3 py-1.5 text-xs font-medium text-white transition";
-const TOGGLE_IDLE =
-  "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700";
 
 export interface BoardProps {
   api: AppDataApi;
@@ -40,6 +35,9 @@ export function Board({ api, onOpenTicket }: BoardProps) {
 
   // View toggle — same filtered data, two methods (board / list)
   const [view, setView] = useState<"board" | "list">("board");
+
+  // List grouping — control lives in the toolbar row (right side)
+  const [groupBy, setGroupBy] = useState<GroupBy>("project");
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -92,26 +90,11 @@ export function Board({ api, onOpenTicket }: BoardProps) {
         projects={data.projects}
         shown={filteredData.tickets.length}
         total={data.tickets.length}
+        view={view}
+        onViewChange={setView}
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
       />
-      {/* View toggle */}
-      <div className="mb-3 flex items-center gap-1" role="group" aria-label="View mode">
-        <button
-          type="button"
-          onClick={() => setView("board")}
-          aria-pressed={view === "board"}
-          className={view === "board" ? TOGGLE_ACTIVE : TOGGLE_IDLE}
-        >
-          ▦ Board
-        </button>
-        <button
-          type="button"
-          onClick={() => setView("list")}
-          aria-pressed={view === "list"}
-          className={view === "list" ? TOGGLE_ACTIVE : TOGGLE_IDLE}
-        >
-          ☰ List
-        </button>
-      </div>
       {view === "board" ? (
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
           {/* Single row, horizontal scroll — columns never wrap (opus review #6) */}
@@ -122,7 +105,12 @@ export function Board({ api, onOpenTicket }: BoardProps) {
           </div>
         </DndContext>
       ) : (
-        <ListView data={data} tickets={filteredData.tickets} onOpenTicket={onOpenTicket} />
+        <ListView
+          data={data}
+          tickets={filteredData.tickets}
+          groupBy={groupBy}
+          onOpenTicket={onOpenTicket}
+        />
       )}
     </>
   );

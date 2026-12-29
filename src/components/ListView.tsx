@@ -5,18 +5,17 @@
 // or in all"). Shares the board's filters (receives pre-filtered `tickets`)
 // and opens the same ticket detail on row click.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { AppData } from "@/lib/store";
 import { projectById, statesSorted, userById } from "@/lib/store";
-import type { Ticket } from "@/lib/types";
+import type { GroupBy, Ticket } from "@/lib/types";
 import { PriorityBadge } from "@/components/PriorityBadge";
 import { UserChip } from "@/components/UserChip";
-
-type GroupBy = "none" | "project" | "assignee";
 
 export interface ListViewProps {
   data: AppData;
   tickets: Ticket[]; // already filtered by the shared BoardToolbar filters
+  groupBy: GroupBy; // controlled by the toolbar (single row, right side)
   onOpenTicket: (ticketId: string) => void;
 }
 
@@ -26,9 +25,7 @@ interface Group {
   items: Ticket[];
 }
 
-export function ListView({ data, tickets, onOpenTicket }: ListViewProps) {
-  const [groupBy, setGroupBy] = useState<GroupBy>("project");
-
+export function ListView({ data, tickets, groupBy, onOpenTicket }: ListViewProps) {
   const stateLabels = useMemo(() => {
     const map: Record<string, string> = {};
     for (const s of statesSorted(data)) map[s.id] = s.label;
@@ -68,24 +65,6 @@ export function ListView({ data, tickets, onOpenTicket }: ListViewProps) {
 
   return (
     <div className="space-y-4">
-      {/* Group-by control + total */}
-      <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-        <label htmlFor="list-groupby">Group by</label>
-        <select
-          id="list-groupby"
-          value={groupBy}
-          onChange={(e) => setGroupBy(e.target.value as GroupBy)}
-          className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:border-[#1F4E5F] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-        >
-          <option value="none">No grouping (all)</option>
-          <option value="project">Project</option>
-          <option value="assignee">Person (assignee)</option>
-        </select>
-        <span className="ml-auto">
-          {sorted.length} ticket{sorted.length === 1 ? "" : "s"}
-        </span>
-      </div>
-
       {groups.map((g) => (
         <section key={g.key}>
           <h3 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wide text-[#1F4E5F] dark:text-teal-300">

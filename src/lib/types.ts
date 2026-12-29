@@ -73,6 +73,8 @@ export type TicketFilters = {
   projectId: string; // "all" | <projectId>
 };
 
+export type GroupBy = "none" | "project" | "assignee";
+
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: "Low",
   medium: "Medium",
