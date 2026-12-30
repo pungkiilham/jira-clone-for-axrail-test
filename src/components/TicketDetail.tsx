@@ -1,22 +1,25 @@
 "use client";
 
-// TicketModal — detail view for a single ticket (Dev B).
-// Owns: title/description editing (save-on-blur), status/priority/assignee selects,
-// comments list + composer (the stakeholder MUST), and delete.
+// TicketDetail — the ticket detail view. Rendered as a dedicated page
+// (/tickets/[id]) since the 30 Dec stakeholder feedback: a page instead of
+// a popup modal — deep-linkable, real browser history, and room for the
+// comments/attachments sections.
+// Owns: title/description editing (save-on-blur), status/priority/assignee
+// selects, comments list + composer (the stakeholder MUST), attachments, delete.
 
 import { useState } from "react";
 import type { AppDataApi } from "@/lib/useAppData";
 import type { Priority, User } from "@/lib/types";
 import { PRIORITY_LABELS } from "@/lib/types";
 import { attachmentsForTicket, commentsForTicket, MAX_ATTACHMENT_BYTES, statesSorted, userById } from "@/lib/store";
-import { Modal } from "@/components/Modal";
 import { UserChip } from "@/components/UserChip";
+import { PriorityBadge } from "@/components/PriorityBadge";
 
-export interface TicketModalProps {
+export interface TicketDetailProps {
   api: AppDataApi;
   ticketId: string;
   currentUser: User;
-  onClose: () => void;
+  onClose: () => void; // navigates back to the board (after delete / not-found)
 }
 
 const PRIORITIES = Object.keys(PRIORITY_LABELS) as Priority[];
@@ -44,7 +47,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModalProps) {
+export function TicketDetail({ api, ticketId, currentUser, onClose }: TicketDetailProps) {
   const data = api.data;
   const ticket = data ? (data.tickets.find((t) => t.id === ticketId) ?? null) : null;
 
@@ -54,8 +57,8 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
   const [attachError, setAttachError] = useState<string | null>(null);
   const [syncedTicketId, setSyncedTicketId] = useState<string | null>(ticket?.id ?? null);
 
-  // Re-sync local drafts when a different ticket is opened in this modal
-  // (or when hydration completes). Adjusting state during render, per React docs.
+  // Re-sync local drafts when hydration completes (or if the id ever changes
+  // within a mounted page). Adjusting state during render, per React docs.
   if (ticket && ticket.id !== syncedTicketId) {
     setSyncedTicketId(ticket.id);
     setTitle(ticket.title);
@@ -64,7 +67,30 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
     setAttachError(null);
   }
 
-  if (!data || !ticket) return null;
+  if (!data) {
+    return (
+      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+        Loading ticket…
+      </div>
+    );
+  }
+
+  if (!ticket) {
+    return (
+      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <p className="text-sm text-gray-600 dark:text-gray-300">
+          Ticket not found — it may have been deleted.
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-3 rounded-lg bg-[#1F4E5F] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#19404E]"
+        >
+          ← Back to board
+        </button>
+      </div>
+    );
+  }
 
   function saveTitle() {
     const trimmed = title.trim();
@@ -116,8 +142,22 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
   const comments = commentsForTicket(data, ticket.id);
   const attachments = attachmentsForTicket(data, ticket.id);
 
+  const stateLabel = statesSorted(data).find((s) => s.id === ticket.status)?.label ?? ticket.status;
+
   return (
-    <Modal title={ticket.key} onClose={onClose}>
+    <article className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+      {/* Page heading: key + status/priority */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
+        <h1 className="font-mono text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          {ticket.key}
+        </h1>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            {stateLabel}
+          </span>
+          <PriorityBadge priority={ticket.priority} />
+        </div>
+      </div>
       <div className="space-y-5">
         {/* Title */}
         <div>
@@ -391,6 +431,6 @@ export function TicketModal({ api, ticketId, currentUser, onClose }: TicketModal
           Delete ticket
         </button>
       </div>
-    </Modal>
+    </article>
   );
 }

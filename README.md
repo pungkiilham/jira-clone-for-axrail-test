@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/pungkiilham/jira-clone-for-axrail-test/actions/workflows/ci.yml/badge.svg)
 
-A lightweight ticketing prototype (Board → List views; data-driven status columns) built with **agentic AI** as the Axrail IT Project Manager pre-employment test. Built in **one focused working day** (Sun 27 Dec 2026, 12:14–13:05 WIB sprint) by a 4-agent AI team — 1 orchestrator/PM, 2 parallel dev agents, 1 QA agent — directed by one human product owner; hardened 29 Dec (E2E + CI, bug fixes, docs sync).
+A lightweight ticketing prototype (Board → List views; data-driven status columns) built with **agentic AI** as the Axrail IT Project Manager pre-employment test. Built in **one focused working day** (Sun 27 Dec 2026, 12:14–13:05 WIB sprint) by a 4-agent AI team — 1 orchestrator/PM, 2 parallel dev agents, 1 QA agent — directed by one human product owner; hardened 29 Dec (E2E + CI, bug fixes, docs sync); 30 Dec post-demo feedback (ticket detail as a dedicated page + shared-store hardening).
 
 > **Scope note:** this clones Jira's *core loop* — ticket → board → assign → comment. Everything beyond it is either deliberately simplified or logged as phase 2 in the [BRD](docs/BRD.md) (§3 WON'T list). The gaps are decisions, not oversights.
 
@@ -14,6 +14,7 @@ A lightweight ticketing prototype (Board → List views; data-driven status colu
 - **Comments** (the stakeholder's hard MUST) — author + timestamp, append-only, Ctrl+Enter to submit, empty comments rejected
 - **Search & filter** — by text, project, assignee, priority
 - **List view** — Board ⇄ List toggle; flat or grouped by **project / person**; shares the same filters; rows open the ticket detail
+- **Ticket detail page** — clicking a card/row opens `/tickets/[id]` as a dedicated page (30 Dec stakeholder feedback): deep-linkable, real browser history, edit · assign · comments · attachments · delete
 - **Project grouping** — every ticket belongs to a project; filter + colored chip on cards; new-ticket project select
 - **Manage panel (⚙) — add & delete** (edit/rename = phase 2): **people with roles**, **projects** (auto key + color), and **custom progress states** (columns); delete guards: removing a person unassigns their tickets, projects/states in use (or last remaining) are protected with a clear reason
 - **Attachments (proof files)** — attach files to a ticket (≤1 MB each, image thumbnails, download, delete); author + size + timestamp shown; cascade-deleted with the ticket
@@ -44,14 +45,16 @@ npm run build        # production build
 ## 🏗️ Architecture (30-second version)
 
 ```
-page.tsx ── useAppData() ── single data contract (AppDataApi)
+page.tsx ── useAppData() ── shared data contract (AppDataApi)
    ├── Board ── BoardColumn ×3 ── TicketCard (draggable)
-   ├── TicketModal (detail · edit · assign · comments · delete)
-   └── NewTicketModal (create form)
+   ├── tickets/[id]/page.tsx ── TicketDetail (detail · edit · assign · comments · delete)
+   └── NewTicketModal (create form) + ManageModal (entities)
+            │
+      useAppData.ts (module-level shared store — one state, one writer per window)
             │
       store.ts (pure mutation functions)
             │
-      localStorage["ticketbox_v1"]
+      localStorage["ticketbox_v5"]
 ```
 
 One rule: **every mutation flows UI → api method → pure store function → state → persist → re-render.** No side channels. Full detail in the [TRD](docs/TRD.md).
@@ -70,7 +73,7 @@ One rule: **every mutation flows UI → api method → pure store function → s
 
 - **Orchestrator/PM** (OpenCode · MiMo drafting + Qwen4 review): BRD, frozen contracts, integration, QA gates, commits
 - **Dev A agent**: board trio (Board / BoardColumn / TicketCard) + drag & drop
-- **Dev B agent**: TicketModal + NewTicketModal (comments MUST)
+- **Dev B agent**: TicketModal + NewTicketModal (comments MUST) — TicketModal later became `TicketDetail`, a dedicated page (30 Dec feedback)
 - **QA agent**: verification gate — tests, typecheck, build, smoke test, BRD compliance review → `QA_REPORT_wave1.md`
 
 Waves, gates, and the failure/decision log are documented in [docs/PLAN.md](docs/PLAN.md).

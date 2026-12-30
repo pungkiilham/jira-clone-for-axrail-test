@@ -1,10 +1,19 @@
 "use client";
 
-// Shared data hook — THE contract between Board (Dev A) and Modals (Dev B).
-// Single source of truth: the page calls this hook ONCE and passes data + handlers down.
-// Modals never instantiate their own store instance.
+// Shared data store — THE single source of truth for every page (/ and
+// /tickets/[id]). Components receive an AppDataApi; they never instantiate
+// their own store.
+//
+// Why an external store (module singleton + useSyncExternalStore) instead of
+// per-component useState: Next.js instant navigation keeps the previous route
+// mounted (hidden) while the new route is shown. Per-page hook instances each
+// held their own copy of the data, and a kept-alive board could overwrite
+// localStorage with a stale snapshot when it re-activated — found by E2E as
+// "status reverts to backlog after Back to board" (30 Dec). One shared state
+// per window + a single commit path means every page always sees fresh data
+// and storage has exactly one writer.
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { AppData } from "./store";
 import * as store from "./store";
 import type { NewTicket, TicketUpdate } from "./types";
@@ -28,88 +37,95 @@ export interface AppDataApi {
   reset: () => void;
 }
 
+// ---------- module-level store (one instance per browser window) ----------
+
+let state: AppData | null = null;
+let persistError: string | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+// The only path that writes to storage — one writer, always the latest state.
+function commit(next: AppData) {
+  state = next;
+  const res = store.saveData(next);
+  persistError = res.ok ? null : res.message;
+  emit();
+}
+
+// Idempotent: first mount per window loads from localStorage; kept-alive
+// routes and later pages reuse the same state.
+function hydrate() {
+  if (state !== null) return;
+  state = store.loadData();
+  emit();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const getState = () => state;
+const getError = () => persistError;
+const getServerState = () => null; // SSR renders the loading state; the client fills in after mount
+
+// Stable action identities — they operate on the shared state, never on props.
+const actions: Omit<AppDataApi, "data" | "persistError"> = {
+  createTicket: (input) => {
+    if (state) commit(store.createTicketIn(state, input));
+  },
+  updateTicket: (ticketId, patch) => {
+    if (state) commit(store.updateTicketIn(state, ticketId, patch));
+  },
+  deleteTicket: (ticketId) => {
+    if (state) commit(store.deleteTicketIn(state, ticketId));
+  },
+  moveTicket: (ticketId, status) => {
+    if (state) commit(store.moveTicketToStatus(state, ticketId, status));
+  },
+  addComment: (ticketId, authorId, authorName, body) => {
+    if (state) commit(store.addCommentIn(state, ticketId, authorId, authorName, body));
+  },
+  addUser: (name, role) => {
+    if (state) commit(store.addUserIn(state, name, role));
+  },
+  addProject: (name) => {
+    if (state) commit(store.addProjectIn(state, name));
+  },
+  addState: (label) => {
+    if (state) commit(store.addStateIn(state, label));
+  },
+  removeUser: (userId) => {
+    if (state) commit(store.removeUserIn(state, userId));
+  },
+  removeProject: (projectId) => {
+    if (state) commit(store.removeProjectIn(state, projectId));
+  },
+  removeState: (stateId) => {
+    if (state) commit(store.removeStateIn(state, stateId));
+  },
+  addAttachment: (ticketId, authorId, authorName, fileName, size, dataUrl) => {
+    if (state) commit(store.addAttachmentIn(state, { ticketId, authorId, authorName, fileName, size, dataUrl }));
+  },
+  removeAttachment: (attachmentId) => {
+    if (state) commit(store.removeAttachmentIn(state, attachmentId));
+  },
+  reset: () => commit(store.resetData()),
+};
+
 export function useAppData(): AppDataApi {
-  const [data, setData] = useState<AppData | null>(null);
-  const [persistError, setPersistError] = useState<string | null>(null);
-
+  // Hydrate once per window. localStorage is client-only, so this runs after mount.
   useEffect(() => {
-    // Client-only hydration: window/localStorage don't exist during SSR; the server
-    // renders the Loading state and the client fills in after mount (standard Next.js
-    // pattern — no alternative without an external-store subscription).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setData(store.loadData());
+    hydrate();
   }, []);
 
-  const mutate = useCallback((fn: (d: AppData) => AppData) => {
-    setData((prev) => (prev ? fn(prev) : prev));
-  }, []);
+  const data = useSyncExternalStore(subscribe, getState, getServerState);
+  const error = useSyncExternalStore(subscribe, getError, getServerState);
 
-  // Persist after every committed change and surface failures (GPT review 4.1:
-  // silent save failures are dangerous — the UI shows a banner via persistError).
-  // Persistence is inherently effect-driven (state → storage); this runs once per
-  // data change, never in a render loop.
-  useEffect(() => {
-    if (!data) return;
-    const res = store.saveData(data);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPersistError(res.ok ? null : res.message);
-  }, [data]);
-
-  const createTicket = useCallback(
-    (input: NewTicket) => mutate((d) => store.createTicketIn(d, input)),
-    [mutate],
-  );
-  const updateTicket = useCallback(
-    (ticketId: string, patch: TicketUpdate) => mutate((d) => store.updateTicketIn(d, ticketId, patch)),
-    [mutate],
-  );
-  const deleteTicket = useCallback(
-    (ticketId: string) => mutate((d) => store.deleteTicketIn(d, ticketId)),
-    [mutate],
-  );
-  const moveTicket = useCallback(
-    (ticketId: string, status: string) => mutate((d) => store.moveTicketToStatus(d, ticketId, status)),
-    [mutate],
-  );
-  const addComment = useCallback(
-    (ticketId: string, authorId: string, authorName: string, body: string) =>
-      mutate((d) => store.addCommentIn(d, ticketId, authorId, authorName, body)),
-    [mutate],
-  );
-  const addUser = useCallback(
-    (name: string, role: string) => mutate((d) => store.addUserIn(d, name, role)),
-    [mutate],
-  );
-  const addProject = useCallback(
-    (name: string) => mutate((d) => store.addProjectIn(d, name)),
-    [mutate],
-  );
-  const addState = useCallback(
-    (label: string) => mutate((d) => store.addStateIn(d, label)),
-    [mutate],
-  );
-  const removeUser = useCallback(
-    (userId: string) => mutate((d) => store.removeUserIn(d, userId)),
-    [mutate],
-  );
-  const removeProject = useCallback(
-    (projectId: string) => mutate((d) => store.removeProjectIn(d, projectId)),
-    [mutate],
-  );
-  const removeState = useCallback(
-    (stateId: string) => mutate((d) => store.removeStateIn(d, stateId)),
-    [mutate],
-  );
-  const addAttachment = useCallback(
-    (ticketId: string, authorId: string, authorName: string, fileName: string, size: number, dataUrl: string) =>
-      mutate((d) => store.addAttachmentIn(d, { ticketId, authorId, authorName, fileName, size, dataUrl })),
-    [mutate],
-  );
-  const removeAttachment = useCallback(
-    (attachmentId: string) => mutate((d) => store.removeAttachmentIn(d, attachmentId)),
-    [mutate],
-  );
-  const reset = useCallback(() => setData(store.resetData()), []);
-
-  return { data, persistError, createTicket, updateTicket, deleteTicket, moveTicket, addComment, addUser, addProject, addState, removeUser, removeProject, removeState, addAttachment, removeAttachment, reset };
+  return { data, persistError: error, ...actions };
 }

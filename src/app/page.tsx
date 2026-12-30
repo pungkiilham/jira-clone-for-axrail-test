@@ -1,35 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAppData } from "@/lib/useAppData";
 import { useTheme } from "@/lib/useTheme";
+import { useActingUser } from "@/lib/useActingUser";
 import { Board } from "@/components/Board";
-import { TicketModal } from "@/components/TicketModal";
 import { NewTicketModal } from "@/components/NewTicketModal";
 import { ManageModal } from "@/components/ManageModal";
 import { UserChip } from "@/components/UserChip";
-import type { User } from "@/lib/types";
-
-const FALLBACK_USER: User = {
-  id: "u1",
-  name: "Pungki",
-  role: "Project Manager",
-  avatarColor: "#1F4E5F",
-};
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { PersistBanner } from "@/components/PersistBanner";
 
 export default function Home() {
   const api = useAppData();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const users = api.data?.users ?? [];
+  const { currentUser, changeActingUser } = useActingUser(users);
   const [showNewTicket, setShowNewTicket] = useState(false);
   const [showManage, setShowManage] = useState(false);
-  const [actingUserId, setActingUserId] = useState<string | null>(null);
 
-  // Derived, not an effect: if the acting user was deleted via Manage, the find()
-  // misses and we fall back to the first user automatically — no state sync needed.
-  const users = api.data?.users ?? [];
-  const currentUser: User =
-    users.find((u) => u.id === actingUserId) ?? users[0] ?? FALLBACK_USER;
+  // Ticket detail is a dedicated page now (30 Dec stakeholder feedback):
+  // card/row clicks navigate to /tickets/[id] instead of opening a modal.
+  const openTicket = (ticketId: string) => router.push(`/tickets/${ticketId}`);
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-100 dark:bg-gray-950">
@@ -41,7 +35,9 @@ export default function Home() {
               T
             </div>
             <div>
-              <h1 className="text-base font-semibold leading-tight text-gray-900 dark:text-gray-100">TicketBox</h1>
+              <h1 className="text-base font-semibold leading-tight text-gray-900 dark:text-gray-100">
+                TicketBox
+              </h1>
               <p className="text-[11px] leading-tight text-gray-500 dark:text-gray-400">
                 Lightweight ticketing · Jira-style prototype
               </p>
@@ -49,16 +45,16 @@ export default function Home() {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* Acting-as user picker (comment author) */}
+            {/* Acting-as user picker (comment author) — persisted across pages */}
             <label className="hidden items-center gap-2 text-xs text-gray-500 dark:text-gray-400 sm:flex">
               Acting as
               <select
                 value={currentUser.id}
-                onChange={(e) => setActingUserId(e.target.value)}
+                onChange={(e) => changeActingUser(e.target.value)}
                 className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-medium text-gray-700 focus:border-[#1F4E5F] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
                 aria-label="Acting as user"
               >
-                {(api.data?.users ?? []).map((u) => (
+                {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name}
                   </option>
@@ -74,25 +70,7 @@ export default function Home() {
               + New Ticket
             </button>
 
-            <button
-              onClick={toggleTheme}
-              className="rounded-lg border border-gray-300 bg-white p-2 text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              aria-label="Toggle light/dark theme"
-            >
-              {theme === "dark" ? (
-                /* sun */
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-                </svg>
-              ) : (
-                /* moon */
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
 
             <button
               onClick={() => setShowManage(true)}
@@ -106,7 +84,6 @@ export default function Home() {
               onClick={() => {
                 if (window.confirm("Reset the board to seed data? All changes will be lost.")) {
                   api.reset();
-                  setSelectedTicketId(null);
                 }
               }}
               className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
@@ -119,34 +96,18 @@ export default function Home() {
       </header>
 
       {/* Persistence failure banner — a save that didn't save must never be silent */}
-      {api.persistError && (
-        <div
-          role="alert"
-          className="border-b border-red-200 bg-red-50 px-4 py-2 text-center text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
-        >
-          ⚠ {api.persistError}
-        </div>
-      )}
+      <PersistBanner message={api.persistError} />
 
       {/* Board */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5">
-        <Board api={api} onOpenTicket={setSelectedTicketId} />
+        <Board api={api} onOpenTicket={openTicket} />
       </main>
 
       <footer className="border-t border-gray-200 bg-white px-4 py-2 text-center text-[11px] text-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-500">
         Built with agentic AI · Axrail PM test prototype · Data persists in your browser (localStorage)
       </footer>
 
-      {/* Modals */}
-      {selectedTicketId && (
-        <TicketModal
-          key={selectedTicketId}
-          api={api}
-          ticketId={selectedTicketId}
-          currentUser={currentUser}
-          onClose={() => setSelectedTicketId(null)}
-        />
-      )}
+      {/* Modals (create + manage; ticket detail is a page now) */}
       {showNewTicket && <NewTicketModal api={api} onClose={() => setShowNewTicket(false)} />}
       {showManage && <ManageModal api={api} onClose={() => setShowManage(false)} />}
     </div>
